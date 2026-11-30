@@ -35,7 +35,9 @@ public sealed class FileSystemPathsTests : IDisposable
 
         Assert.True(FileSystemPaths.IsInside(link, repository));
         Assert.True(FileSystemPaths.IsInside(link, Path.Combine(real, "repo")));
-        Assert.Equal(Path.Combine(real, "repo", "policy.yaml"), FileSystemPaths.ResolveReal(link));
+        // The temporary directory itself may sit behind a link (macOS: /var -> /private/var), so compare with the
+        // fully resolved location of the real directory.
+        Assert.Equal(Path.Combine(FileSystemPaths.ResolveReal(real), "repo", "policy.yaml"), FileSystemPaths.ResolveReal(link));
     }
 
     [Fact]
