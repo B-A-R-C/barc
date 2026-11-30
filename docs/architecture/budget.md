@@ -1,11 +1,12 @@
 # Budget architecture
 
-> **Status:** Implemented in 0.1: `Money` (currency-safe amounts, no implicit conversion) and `CostKind`
-> (`Estimated` / `Reported` / `Billed`) in `Barc.Core.Budget`; validation of the `budget` configuration section
+> **Status:** Implemented: `Money` (currency-safe amounts, no implicit conversion) and `CostKind`
+> (`Estimated` / `Reported` / `Billed`) in 0.1; the usage and cost model — `TokenUsage`, `UsageDimension`,
+> `CostRecord`, `CostSummary` ([BARC-041](../roadmap/tasks/BARC-041.md)); validation of the `budget` configuration section
 > (non-negative limits, nesting `per_task ≤ per_run ≤ daily ≤ monthly`, token limits, timeouts,
 > `reserve_fraction`, and the rule that enabling a provider requires `per_task` and `monthly` limits).
 > · Planned: ledger, scopes, price tables, funding sources, governor, reports
-> ([BARC-041](../roadmap/tasks/BARC-041.md) … [BARC-048](../roadmap/tasks/BARC-048.md),
+> ([BARC-042](../roadmap/tasks/BARC-042.md) … [BARC-048](../roadmap/tasks/BARC-048.md),
 > [BARC-093](../roadmap/tasks/BARC-093.md), [BARC-094](../roadmap/tasks/BARC-094.md)). BARC 0.1 spends nothing.
 
 Decision record: [ADR-0011](../decisions/0011-fail-closed-budget-enforcement.md).
@@ -29,6 +30,37 @@ Decision record: [ADR-0011](../decisions/0011-fail-closed-budget-enforcement.md)
 
 A `Reported` cost still depends on BARC's price table; only `Billed` reflects what the provider actually charged.
 Reports show all available kinds side by side and never sum different kinds.
+
+### Usage and cost model (implemented)
+
+**`TokenUsage`** records usage with five components. Each is a non-negative count or `null`, where `null` means
+"not reported" and is **never** treated as zero:
+
+| Component | Meaning | In `Total`? |
+|---|---|---|
+| `InputTokens` | Input billed at the regular rate (excluding cache reads and writes) | yes |
+| `CachedInputTokens` | Input read from a prompt cache | yes |
+| `CacheWriteTokens` | Input written to a prompt cache | yes |
+| `OutputTokens` | All generated tokens, including reasoning | yes |
+| `ReasoningTokens` | Reasoning subset of output (informational; cannot exceed output) | no — already in output |
+
+The components must not overlap. Providers report usage differently: some include cached tokens in their input
+count, some report reasoning separately. Each provider adapter must therefore normalize to this contract,
+verified against current vendor documentation. A request without prompt caching reports the cache components as
+`0`. `Total` is `null` if any summed component is unknown, so an unknown count can never pass a token limit by
+accident. Adding two usages keeps unknown components unknown.
+
+**`UsageDimension`** names what a price table can price: `input`, `output`, `cached-input`, `cache-write`,
+`reasoning`, `request`. `TokenUsage.Quantity(dimension)` returns the quantity, and a request counts as 1.
+Prices are therefore not tied to a fixed set of properties ([BARC-042](../roadmap/tasks/BARC-042.md)).
+
+**`CostRecord`** is one cost observation: kind, amount, optional usage, provider, model, price table version,
+time and source. Its constructor enforces three rules: amounts are never negative, `Estimated` records must name
+the price table version they were computed from, and `Billed` records must name the billing integration that
+supplied them.
+
+**`CostSummary`** totals records per (kind, currency) into `CostBucket`s. Its API has no method that could total
+across kinds or currencies, and `Money` throws on cross-currency arithmetic.
 
 ## Ledger
 

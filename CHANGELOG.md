@@ -11,6 +11,9 @@ Bootstrap of the project foundation (milestone M0). Version `0.1.0-alpha.0`; no 
 
 ### Added
 
+- Usage and cost model (BARC-041): `TokenUsage` with nullable, non-overlapping components (unknown is never
+  zero), `UsageDimension`, `CostRecord` with kind-specific invariants, and `CostSummary`, which never totals
+  across cost kinds or currencies.
 - State store (BARC-022): `IStateStore` port and `InMemoryStateStore` in `Barc.Core.Persistence`; new assembly
   `Barc.Persistence.Sqlite` with WAL, STRICT tables, append-only task event rows, SHA-256-verified migrations,
   optimistic concurrency and user-only file permissions. New dependency: `Microsoft.Data.Sqlite`.

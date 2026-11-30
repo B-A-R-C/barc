@@ -3,7 +3,7 @@ id: BARC-041
 title: "Usage and cost model: token usage and cost records by kind"
 milestone: M4
 priority: critical
-status: planned
+status: done
 dependencies: [BARC-003]
 optional_dependencies: []
 complexity: small
@@ -62,12 +62,12 @@ which is essential for fail-closed decisions downstream (an unknown output count
 
 ## Acceptance criteria
 
-- [ ] `TokenUsage.Total` is `null` when input or output tokens are unknown.
-- [ ] Constructing a `CostRecord` with negative amount, an `Estimated` kind without price table version, or a
+- [x] `TokenUsage.Total` is `null` when input or output tokens are unknown.
+- [x] Constructing a `CostRecord` with negative amount, an `Estimated` kind without price table version, or a
       `Billed` kind without source throws `ArgumentException`.
-- [ ] `CostSummary` reports totals per (kind, currency); requesting a cross-kind total is impossible by API.
-- [ ] `Barc.Core` still has no package references.
-- [ ] XML documentation exists for all public members (build enforces).
+- [x] `CostSummary` reports totals per (kind, currency); requesting a cross-kind total is impossible by API.
+- [x] `Barc.Core` still has no package references.
+- [x] XML documentation exists for all public members (build enforces).
 
 ## Required tests
 
@@ -76,6 +76,18 @@ which is essential for fail-closed decisions downstream (an unknown output count
 - Estimated record without price table version rejected; reported record accepted without it.
 - Summary of USD estimated + USD reported + EUR reported yields three separate buckets.
 - `ToString()` output identical under `de-DE` and `en-US` cultures.
+
+## Implementation notes
+
+- **Non-overlapping components.** The task left the meaning of `Total` open, and providers count cached and
+  reasoning tokens differently. The type therefore defines a contract: input, cached input, cache write and output
+  do not overlap, and reasoning is an informational subset of output. `Total` is the sum of the four and is `null`
+  if **any** of them is unknown. That is stricter than "input or output unknown" and fails closed. Adapters report
+  `0`, not unknown, for caches they do not use.
+- **Culture test.** Invariant globalization (BARC-002) makes `de-DE` impossible to select. The test asserts that
+  mode, which is what guarantees identical output, and pins the exact invariant format.
+- **Additions:** `TokenUsage +` (unknown stays unknown); the rule that reasoning tokens cannot exceed output;
+  `CostRecord` rejects a default `Money`.
 
 ## Security considerations
 

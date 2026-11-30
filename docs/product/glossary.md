@@ -14,8 +14,10 @@
 | **Change set** | The diff produced by an attempt, extracted by the controller and checked against policy. |
 | **Churn guard** | Rule preventing BARC from repeatedly modifying the same files for the same reason. |
 | **Controller** | The trusted `barc` process that holds policy, credentials and state and makes all decisions. |
-| **Cost kind** | Estimated (computed by BARC), reported (from provider usage data) or billed (from billing records). |
+| **Billed cost** | A charge confirmed by a provider billing record or invoice through a documented integration; the only kind that reflects what was actually charged. |
+| **Cost kind** | Estimated (computed by BARC), reported (from provider usage data) or billed (from billing records). Figures of different kinds are never added together. |
 | **Effective policy** | Built-in invariants ∩ central policy ∩ repository configuration. |
+| **Estimated cost** | A cost BARC computes from token counts and the operator's price table before or during work; used for reservations and planning, never shown as a charge. |
 | **Evidence** | Verifiable support for a finding: tool output, code excerpt, measurement or (weakly) model assessment. |
 | **Finding** | A structured, evidence-backed observation about a repository. Not a decision. |
 | **Fingerprint** | Stable cross-run identity of a finding (`fp1:<sha256>`), used for deduplication and rejection memory. |
@@ -26,6 +28,7 @@
 | **Plan** | Bounded description of how a task will be implemented and validated. |
 | **Protected path** | Path BARC never modifies: `.barc/**`, `.github/**`, `**/.git/**`, `.gitmodules`, `**/.gitattributes`. |
 | **Provider kind** | Integration style: direct API, agent SDK, coding CLI, hosted agent. |
+| **Reported usage** | Token usage a provider returns for a request; priced with the price table it becomes a *reported* cost, which still depends on BARC's prices. |
 | **Reservation** | Budget held for the worst-case cost of an operation before it starts. |
 | **Run** | One invocation of the BARC pipeline for a repository snapshot and trigger. |
 | **Sandbox runner** | Unprivileged `barc-runner` process in an isolated environment that executes untrusted work. |

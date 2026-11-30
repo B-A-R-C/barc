@@ -770,7 +770,7 @@
       "title": "Usage and cost model: token usage and cost records by kind",
       "milestone": "M4",
       "priority": "critical",
-      "status": "planned",
+      "status": "done",
       "dependencies": [
         "BARC-003"
       ],
