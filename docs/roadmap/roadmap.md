@@ -139,7 +139,7 @@ Tasks on these chains should be staffed first; slippage on them delays the corre
 |---|---|---|---|---|---|---|
 | [BARC-011](tasks/BARC-011.md) ⚑ | Glob path matcher with specified, tested semantics | critical | done | [BARC-004](tasks/BARC-004.md) | medium | medium |
 | [BARC-012](tasks/BARC-012.md) | Explicit task definition files (.barc/tasks/*.yaml): schema and validation | high | planned | [BARC-004](tasks/BARC-004.md), [BARC-011](tasks/BARC-011.md) | medium | low |
-| [BARC-013](tasks/BARC-013.md) | Central operator policy file: model, loading and validation | critical | planned | [BARC-004](tasks/BARC-004.md) | medium | medium |
+| [BARC-013](tasks/BARC-013.md) | Central operator policy file: model, loading and validation | critical | done | [BARC-004](tasks/BARC-004.md) | medium | medium |
 | [BARC-014](tasks/BARC-014.md) | Effective policy computation: restrictive merge of central policy and repository configuration | critical | planned | [BARC-011](tasks/BARC-011.md), [BARC-013](tasks/BARC-013.md) | medium | high |
 | [BARC-015](tasks/BARC-015.md) | barc config explain: effective policy with provenance | medium | planned | [BARC-014](tasks/BARC-014.md) | small | low |
 | [BARC-016](tasks/BARC-016.md) | Configuration schema evolution: version negotiation and migration framework | medium | planned | [BARC-004](tasks/BARC-004.md) | medium | medium |

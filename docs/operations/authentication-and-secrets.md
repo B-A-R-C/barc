@@ -29,7 +29,10 @@ Principles:
 2. **Least privilege and short lifetime.** GitHub access uses a GitHub App with installation tokens scoped to the
    operation; personal access tokens are not supported for publishing
    ([ADR-0013](../decisions/0013-github-authentication-and-privilege-split.md)).
-3. **Indirection.** Central policy refers to credentials by name (e.g. an environment variable name), never by value.
+3. **Indirection.** Central policy refers to credentials by environment variable *name* only
+   (`credential: { env: ANTHROPIC_API_KEY }`, implemented in [BARC-013](../roadmap/tasks/BARC-013.md)). Any other
+   credential form is a schema error, credential-like values anywhere in the policy are rejected, and error messages
+   never echo values. Reading the variable and redacting it is [BARC-051](../roadmap/tasks/BARC-051.md).
 4. **Redaction.** Secret values are registered with the logging pipeline and masked; secret scanning runs on
    change sets and outputs before they leave the sandbox ([BARC-079](../roadmap/tasks/BARC-079.md)).
 5. **Billing is explicit.** Each provider declares its billing model; BARC never assumes subscription allowances,

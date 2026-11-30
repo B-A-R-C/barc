@@ -1,3 +1,4 @@
+using Barc.Core.Paths;
 using Barc.Core.Persistence;
 
 namespace Barc.Persistence.Sqlite;
@@ -29,7 +30,7 @@ public static class StateStoreLocation
             : Path.Combine(DefaultDirectory(), FileName(repositoryId));
         var full = Path.GetFullPath(chosen);
 
-        if (IsInside(full, Path.GetFullPath(repositoryRoot)))
+        if (IsInside(full, repositoryRoot))
         {
             throw new StateStoreUnavailableException(
                 $"The state database '{full}' is inside the repository '{repositoryRoot}'. Repository content is untrusted and must never contain or reach BARC's state; choose a path outside the working tree.");
@@ -62,10 +63,5 @@ public static class StateStoreLocation
         return (safe.Length == 0 ? "repository" : safe[..Math.Min(safe.Length, 100)]) + ".db";
     }
 
-    internal static bool IsInside(string path, string root)
-    {
-        var comparison = OperatingSystem.IsWindows() || OperatingSystem.IsMacOS() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
-        var normalizedRoot = Path.TrimEndingDirectorySeparator(root) + Path.DirectorySeparatorChar;
-        return path.StartsWith(normalizedRoot, comparison) || string.Equals(Path.TrimEndingDirectorySeparator(path), Path.TrimEndingDirectorySeparator(root), comparison);
-    }
+    internal static bool IsInside(string path, string root) => FileSystemPaths.IsInside(path, root);
 }

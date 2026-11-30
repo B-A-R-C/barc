@@ -10,4 +10,5 @@ namespace Barc.Cli;
 /// <param name="Error">Writer for human-facing diagnostics.</param>
 /// <param name="LoggerFactory">Factory for structured logs (written to standard error).</param>
 /// <param name="WorkingDirectory">The directory relative paths are resolved against.</param>
-internal sealed record CliContext(TextWriter Output, TextWriter Error, ILoggerFactory LoggerFactory, string WorkingDirectory);
+/// <param name="GetEnvironmentVariable">Reads an environment variable (injected so tests never depend on the real environment).</param>
+internal sealed record CliContext(TextWriter Output, TextWriter Error, ILoggerFactory LoggerFactory, string WorkingDirectory, Func<string, string?> GetEnvironmentVariable);

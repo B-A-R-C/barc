@@ -16,19 +16,29 @@ internal static class BarcCli
         Recursive = true,
     };
 
+    /// <summary>Global option naming the central policy file (ADR-0006). Never searched for implicitly.</summary>
+    public static readonly Option<string> Policy = new("--policy")
+    {
+        Description = "Central operator policy file. Overrides BARC_POLICY_FILE. Without either, the built-in conservative policy applies.",
+        Recursive = true,
+    };
+
     public static RootCommand Build(Func<LogLevel, CliContext> contextFactory)
     {
         var root = new RootCommand(
             "BARC — Broad Autonomous Repository Care.\n" +
             "This is a bootstrap release: it validates configuration but does not analyze, modify or publish anything.");
         root.Options.Add(Verbosity);
+        root.Options.Add(Policy);
         root.Subcommands.Add(VersionCommand.Create(contextFactory));
         root.Subcommands.Add(ConfigCommand.Create(contextFactory));
+        root.Subcommands.Add(PolicyCommand.Create(contextFactory));
         return root;
     }
 
-    public static async Task<int> RunAsync(string[] args, TextWriter output, TextWriter error, string workingDirectory, CancellationToken cancellationToken = default)
+    public static async Task<int> RunAsync(string[] args, TextWriter output, TextWriter error, string workingDirectory, Func<string, string?>? environment = null, CancellationToken cancellationToken = default)
     {
+        environment ??= Environment.GetEnvironmentVariable;
         var loggerFactories = new List<ILoggerFactory>();
         try
         {
@@ -44,7 +54,7 @@ internal static class BarcCli
                     })
                     .AddConsole(options => options.LogToStandardErrorThreshold = LogLevel.Trace));
                 loggerFactories.Add(factory);
-                return new CliContext(output, error, factory, workingDirectory);
+                return new CliContext(output, error, factory, workingDirectory, environment);
             }
 
             var parseResult = Build(CreateContext).Parse(args);

@@ -11,6 +11,11 @@ Bootstrap of the project foundation (milestone M0). Version `0.1.0-alpha.0`; no 
 
 ### Added
 
+- Central operator policy (BARC-013): `barc-policy.yaml` schema v1 (`schemas/barc-policy.v1.schema.json`), loaded
+  only from the global `--policy` option or `BARC_POLICY_FILE` and rejected inside the analyzed repository;
+  built-in conservative policy otherwise; credential references by environment variable name only;
+  narrowing-only per-repository overrides; canonical content hash; `barc policy validate [--path] [--repository]
+  [--json]`; `POL0xxx` diagnostic codes.
 - Budget ledger (BARC-043): `IBudgetLedger` with atomic multi-scope reservations, commits that record overruns in
   full and block the scope until an operator acknowledges, expired leases that keep counting as spent, idempotent
   operations, and operator-only initialization; in-memory and SQLite storages (migration `0002_budget_ledger.sql`,
@@ -51,6 +56,8 @@ Bootstrap of the project foundation (milestone M0). Version `0.1.0-alpha.0`; no 
 
 ### Changed
 
+- The hardened YAML reading pipeline is shared by configuration and policy (`StrictYaml`); source-level `CFG00xx`
+  codes apply to every BARC YAML file.
 - Task lifecycle: `Authorized → Planned` added (plan revised or risk raised invalidates the authorization).
   `EngineeringTask.TransitionTo` no longer enters `Authorized`, `Executing`, `Validating` or `Review`; use the
   dedicated operations. The constructor now requires a `TaskOrigin`. `EngineeringTask.EventCount` counts applied

@@ -4,7 +4,7 @@
 > The *behavior* the keys control (discovery, execution, providers, budgets, pull requests, review) is
 > **planned**; enabling `execution`, `pull_requests` or an AI provider today produces a `CFG0200` warning
 > because the setting has no effect yet. Central operator policy is planned
-> ([BARC-013](../roadmap/tasks/BARC-013.md), [BARC-014](../roadmap/tasks/BARC-014.md)).
+> ([BARC-014](../roadmap/tasks/BARC-014.md)).
 
 Related: [configuration architecture](../architecture/configuration.md) ·
 [ADR-0005](../decisions/0005-repository-configuration-format.md) ·
@@ -338,16 +338,55 @@ from the file does not remove it from git history.
 
 Codes are stable: they are never reused or renumbered. New codes may be added in any release.
 
-## What central policy will add (planned)
+## Central policy file
 
-Repository configuration expresses what a repository **requests**. The operator's central policy
-([BARC-013](../roadmap/tasks/BARC-013.md)) will be supplied outside the repository and hold provider credential
-references, model allowlists and tier→model mappings, price tables, organization budgets, network allowlists and
-maximum autonomy levels. The effective policy ([BARC-014](../roadmap/tasks/BARC-014.md)) is
-built-in invariants ∩ central policy ∩ repository configuration: minimum of limits, intersection of allowlists,
-AND of permissions. `barc config explain` ([BARC-015](../roadmap/tasks/BARC-015.md)) will show each effective
-value and the layer that determined it. Configuration will be read from the default branch at the analyzed commit,
-never from a pull request branch ([ADR-0006](../decisions/0006-central-policy-precedence.md)).
+> **Status:** Implemented ([BARC-013](../roadmap/tasks/BARC-013.md)): loading and validation (`barc policy validate`).
+> Combining it with repository configuration is planned ([BARC-014](../roadmap/tasks/BARC-014.md)).
+
+The operator's policy is passed with `--policy <path>` or `BARC_POLICY_FILE` and is never read from the analyzed
+repository. Without either, the built-in conservative policy applies. Example:
+[`examples/policy/barc-policy.yaml`](../../examples/policy/barc-policy.yaml).
+
+| Key | Type | Default | Constraints |
+|---|---|---|---|
+| `schema_version` | integer | **required** | `1` (`POL0100`). |
+| `organization.id` | string | none | 1–100 of `A-Z a-z 0-9 . _ -` (`POL0103`). |
+| `autonomy.max_auto_authorize` | `none`/`low`/`medium` | `none` | `high`/`critical` rejected (`POL0110`). |
+| `autonomy.allow_execution`, `autonomy.allow_pull_requests` | boolean | `false` | Organization ceilings. |
+| `providers[].id` | identifier | **required** | Unique (`POL0104`, `POL0103`). |
+| `providers[].kind`, `providers[].billing` | enum | **required** | As in repository configuration (`POL0101`, `POL0102`). |
+| `providers[].credential.env` | string | none | Environment variable **name** matching `[A-Z_][A-Z0-9_]*` (`POL0105`). No other credential form exists. |
+| `providers[].models[].id` | string | **required** | Opaque vendor id, 1–128 characters, no whitespace, unique per provider (`POL0103`, `POL0104`). |
+| `providers[].models[].tiers` | list of `economy`/`standard`/`frontier` | **required**, ≥ 1 | Unknown tiers rejected (`POL0102`). |
+| `price_table` | path | none | Resolved relative to the policy file; format defined by [BARC-042](../roadmap/tasks/BARC-042.md) (`POL0111`). |
+| `budget.currency` | ISO 4217 | `USD` | `POL0108`. |
+| `budget.limits.{per_task,per_run,daily,monthly}` | number ≥ 0 | unset (no organization limit) | Must nest (`POL0108`). |
+| `network.allowed_hosts` | list of host names | `[]` | Exact lowercase DNS names; no scheme, port, path or wildcard (`POL0106`). |
+| `repositories[].match` | path pattern over `owner/name` | **required** | [Path pattern](#path-patterns) syntax (`POL0109`). |
+| `repositories[].budget.limits` | limits | none | May only lower organization limits (`POL0107`). |
+| `repositories[].autonomy` | autonomy | none | May only narrow (`POL0107`). |
+
+| Code | Meaning |
+|---|---|
+| `POL0001` | Policy file is inside the analyzed repository (symbolic links resolved). |
+| `POL0100` | `schema_version` missing or unsupported. |
+| `POL0101` | Required value missing. |
+| `POL0102` | Value is not one of the permitted identifiers (including unknown tiers). |
+| `POL0103` | Malformed identifier (organization, provider, model). |
+| `POL0104` | Duplicate identifier or host. |
+| `POL0105` | Credential reference is not an environment variable name. |
+| `POL0106` | Invalid network host. |
+| `POL0107` | Repository override would widen the organization policy. |
+| `POL0108` | Invalid currency, negative or inconsistent budget limits. |
+| `POL0109` | Invalid repository pattern. |
+| `POL0110` | Automatic authorization above `medium`. |
+| `POL0111` | Invalid file reference. |
+
+The effective policy ([BARC-014](../roadmap/tasks/BARC-014.md)) will be built-in invariants ∩ central policy ∩
+repository configuration: minimum of limits, intersection of allowlists, AND of permissions.
+`barc config explain` ([BARC-015](../roadmap/tasks/BARC-015.md)) will show each effective value and the layer that
+determined it. Configuration will be read from the default branch at the analyzed commit, never from a pull request
+branch ([ADR-0006](../decisions/0006-central-policy-precedence.md)).
 
 ## Evolution
 

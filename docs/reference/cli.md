@@ -13,9 +13,11 @@ barc [command] [options]
 Commands:
   version          Show the BARC version and runtime information.
   config validate  Validate a BARC configuration file.
+  policy validate  Validate the central operator policy.
 
 Global options:
   -v, --verbosity <Trace|Debug|Information|Warning|Error|Critical|None>   default: Warning
+  --policy <path>  Central operator policy file (overrides BARC_POLICY_FILE; never searched for)
   -?, -h, --help
   --version        (root only) print the version string
 ```
@@ -148,6 +150,43 @@ Summary lines: `Configuration is valid (schema version N): <path>`, `Configurati
 | `diagnostics[].line`, `column` | integer or null | 1-based source position when known. |
 
 All fields are always present (`null` when not applicable).
+
+## `barc policy validate`
+
+```text
+barc [--policy <path>] policy validate [--path|-p <file>] [--repository <dir>] [--json]
+```
+
+Validates the central operator policy ([configuration reference](../operations/configuration-reference.md#central-policy-file)).
+The file is taken from `--path`, else the global `--policy`, else the `BARC_POLICY_FILE` environment variable. BARC
+never searches for a policy file. If none is given, the command reports that the built-in conservative policy
+applies and exits `0`. `--repository` names the repository the policy will be used with; a policy file inside it is
+rejected (`POL0001`).
+
+| Exit code | Meaning |
+|---|---|
+| `0` | Valid, or no policy given (built-in policy applies) |
+| `1` | Invalid (diagnostics on standard error) |
+| `3` | The given file cannot be read |
+
+Text output (standard output): `Policy is valid (sha256:…): /path/to/barc-policy.yaml`. The hash is the policy's
+content hash; comments and formatting do not change it.
+
+`--json` output:
+
+```json
+{
+  "schema_version": 1,
+  "source": "command-line",
+  "path": "/etc/barc/barc-policy.yaml",
+  "valid": true,
+  "content_hash": "sha256:…",
+  "diagnostics": []
+}
+```
+
+`source` is `built-in`, `command-line` or `environment`. `path` and `content_hash` are `null` when not applicable.
+Diagnostics have the same shape as for `config validate`.
 
 ## Planned commands
 

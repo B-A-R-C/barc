@@ -98,6 +98,71 @@ public sealed class CliTests : IDisposable
         Assert.Contains("could not be read", output, StringComparison.Ordinal);
     }
 
+    [Fact]
+    public async Task Policy_validate_uses_the_built_in_policy_and_never_looks_for_files()
+    {
+        Write("barc-policy.yaml", "schema_version: 1\nautonomy: { allow_execution: true }\n");   // conventional name, must be ignored
+        var (exit, output, _) = await RunAsync("policy", "validate");
+        Assert.Equal(0, exit);
+        Assert.Contains("built-in conservative policy applies", output, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Policy_validate_reads_the_environment_variable()
+    {
+        Write("ops/env-policy.yaml", "schema_version: 1\n");
+        var (exit, output, _) = await RunWithEnvironmentAsync(new Dictionary<string, string> { ["BARC_POLICY_FILE"] = "ops/env-policy.yaml" }, "policy", "validate");
+        Assert.Equal(0, exit);
+        Assert.Contains("Policy is valid (sha256:", output, StringComparison.Ordinal);
+        Assert.Contains("env-policy.yaml", output, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task The_global_policy_option_overrides_the_environment_variable()
+    {
+        Write("ops/good.yaml", "schema_version: 1\n");
+        Write("ops/bad.yaml", "schema_version: 1\nautonomy: { max_auto_authorize: critical }\n");
+        var environment = new Dictionary<string, string> { ["BARC_POLICY_FILE"] = "ops/bad.yaml" };
+
+        Assert.Equal(1, (await RunWithEnvironmentAsync(environment, "policy", "validate")).ExitCode);
+        var (exit, output, _) = await RunWithEnvironmentAsync(environment, "--policy", "ops/good.yaml", "policy", "validate");
+        Assert.Equal(0, exit);
+        Assert.Contains("good.yaml", output, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Policy_validate_follows_the_exit_code_contract()
+    {
+        Write("ops/invalid.yaml", "schema_version: 1\nproviders:\n  - { id: a, kind: direct-api, billing: api-usage, credential: { env: lower } }\n");
+        var (invalidExit, _, invalidError) = await RunAsync("policy", "validate", "--path", "ops/invalid.yaml");
+        Assert.Equal(1, invalidExit);
+        Assert.Contains("POL0105 [providers[0].credential.env]", invalidError, StringComparison.Ordinal);
+
+        Assert.Equal(3, (await RunAsync("policy", "validate", "--path", "ops/absent.yaml")).ExitCode);
+    }
+
+    [Fact]
+    public async Task Policy_validate_rejects_a_policy_inside_the_repository()
+    {
+        Write("repo/barc-policy.yaml", "schema_version: 1\n");
+        var (exit, _, error) = await RunAsync("policy", "validate", "--path", "repo/barc-policy.yaml", "--repository", "repo");
+        Assert.Equal(1, exit);
+        Assert.Contains("POL0001", error, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Policy_validate_json_reports_source_and_hash()
+    {
+        Write("ops/p.yaml", "schema_version: 1\n");
+        var (exit, output, _) = await RunAsync("--policy", "ops/p.yaml", "policy", "validate", "--json");
+        Assert.Equal(0, exit);
+        using var document = JsonDocument.Parse(output);
+        var root = document.RootElement;
+        Assert.Equal("command-line", root.GetProperty("source").GetString());
+        Assert.True(root.GetProperty("valid").GetBoolean());
+        Assert.StartsWith("sha256:", root.GetProperty("content_hash").GetString(), StringComparison.Ordinal);
+    }
+
     private void Write(string relativePath, string content)
     {
         var path = Path.Combine(_directory, relativePath);
@@ -105,11 +170,13 @@ public sealed class CliTests : IDisposable
         File.WriteAllText(path, content);
     }
 
-    private async Task<(int ExitCode, string Output, string Error)> RunAsync(params string[] args)
+    private Task<(int ExitCode, string Output, string Error)> RunAsync(params string[] args) => RunWithEnvironmentAsync(new Dictionary<string, string>(), args);
+
+    private async Task<(int ExitCode, string Output, string Error)> RunWithEnvironmentAsync(IReadOnlyDictionary<string, string> environment, params string[] args)
     {
         using var output = new StringWriter();
         using var error = new StringWriter();
-        var exit = await BarcCli.RunAsync(args, output, error, _directory, TestContext.Current.CancellationToken);
+        var exit = await BarcCli.RunAsync(args, output, error, _directory, name => environment.GetValueOrDefault(name), TestContext.Current.CancellationToken);
         return (exit, output.ToString(), error.ToString());
     }
 }

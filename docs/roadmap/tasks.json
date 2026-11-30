@@ -356,7 +356,7 @@
       "title": "Central operator policy file: model, loading and validation",
       "milestone": "M1",
       "priority": "critical",
-      "status": "planned",
+      "status": "done",
       "dependencies": [
         "BARC-004"
       ],

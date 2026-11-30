@@ -51,28 +51,28 @@ internal static partial class ConfigCommand
                 Path: fullPath,
                 Valid: result.IsValid,
                 ConfigurationSchemaVersion: result.Configuration?.SchemaVersion,
-                Diagnostics: [.. result.Diagnostics.Select(d => new DiagnosticDto(
-                    d.Code,
-                    d.Severity.ToString().ToLowerInvariant(),
-                    d.Message,
-                    d.Path,
-                    d.Location?.Line,
-                    d.Location?.Column))]);
+                Diagnostics: DiagnosticDto.From(result.Diagnostics));
             context.Output.WriteLine(JsonSerializer.Serialize(report, CliJsonContext.Output.ValidationReport));
             return exitCode;
         }
 
-        foreach (var diagnostic in result.Diagnostics)
-        {
-            var location = diagnostic.Location is { } l ? $":{l.Line}:{l.Column}" : string.Empty;
-            var nodePath = diagnostic.Path is null ? string.Empty : $" [{diagnostic.Path}]";
-            context.Error.WriteLine($"{fullPath}{location}: {diagnostic.Severity.ToString().ToLowerInvariant()} {diagnostic.Code}{nodePath}: {diagnostic.Message}");
-        }
+        WriteDiagnostics(context, fullPath, result.Diagnostics);
 
         context.Output.WriteLine(result.IsValid
             ? $"Configuration is valid (schema version {result.Configuration!.SchemaVersion}): {fullPath}"
             : unreadable ? $"Configuration could not be read: {fullPath}" : $"Configuration is invalid: {fullPath}");
         return exitCode;
+    }
+
+    /// <summary>Writes diagnostics to standard error as <c>file:line:column: severity CODE [path]: message</c>.</summary>
+    internal static void WriteDiagnostics(CliContext context, string file, IEnumerable<ConfigurationDiagnostic> diagnostics)
+    {
+        foreach (var diagnostic in diagnostics)
+        {
+            var location = diagnostic.Location is { } l ? $":{l.Line}:{l.Column}" : string.Empty;
+            var nodePath = diagnostic.Path is null ? string.Empty : $" [{diagnostic.Path}]";
+            context.Error.WriteLine($"{file}{location}: {diagnostic.Severity.ToString().ToLowerInvariant()} {diagnostic.Code}{nodePath}: {diagnostic.Message}");
+        }
     }
 
     [LoggerMessage(Level = LogLevel.Debug, Message = "Validating configuration file {Path}")]
@@ -94,4 +94,8 @@ internal sealed record ValidationReport(int SchemaVersion, string Path, bool Val
 /// <param name="Path">Dotted node path, if applicable.</param>
 /// <param name="Line">1-based line, if known.</param>
 /// <param name="Column">1-based column, if known.</param>
-internal sealed record DiagnosticDto(string Code, string Severity, string Message, string? Path, long? Line, long? Column);
+internal sealed record DiagnosticDto(string Code, string Severity, string Message, string? Path, long? Line, long? Column)
+{
+    public static IReadOnlyList<DiagnosticDto> From(IEnumerable<ConfigurationDiagnostic> diagnostics) =>
+        [.. diagnostics.Select(d => new DiagnosticDto(d.Code, d.Severity.ToString().ToLowerInvariant(), d.Message, d.Path, d.Location?.Line, d.Location?.Column))];
+}

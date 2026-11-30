@@ -132,8 +132,11 @@ public sealed class PathPatternTests
         }
 
         Assert.NotNull(directory);
-        foreach (var file in Directory.GetFiles(Path.Combine(directory.FullName, "src", "Barc.Core", "Paths"), "*.cs"))
+        // The matcher's own files. FileSystemPaths deals with real host paths and is deliberately excluded.
+        string[] matcherFiles = ["PathPattern.cs", "PathPatternSet.cs", "RepositoryPath.cs", "ProtectedPaths.cs"];
+        foreach (var file in matcherFiles.Select(f => Path.Combine(directory.FullName, "src", "Barc.Core", "Paths", f)))
         {
+            Assert.True(File.Exists(file), $"{file} is missing; update this test if the matcher was reorganized.");
             var source = File.ReadAllText(file);
             Assert.DoesNotContain("Regex", source, StringComparison.Ordinal);
             Assert.DoesNotContain("FileSystemName", source, StringComparison.Ordinal);

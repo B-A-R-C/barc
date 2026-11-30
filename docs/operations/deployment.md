@@ -24,6 +24,20 @@ builds are not tested or supported yet.
 Supported platforms: Linux (primary, x64), Windows and macOS (built and tested in CI). Nothing in 0.1 needs network
 access, elevated privileges or persistent storage.
 
+## Supplying the central policy
+
+The operator's policy file lives outside every repository BARC maintains, for example in `/etc/barc/` or a secret
+store mounted into the controller job. Pass it explicitly:
+
+```bash
+dotnet run --project src/Barc.Cli -- --policy /etc/barc/barc-policy.yaml policy validate
+```
+
+or set `BARC_POLICY_FILE=/etc/barc/barc-policy.yaml`. BARC never looks for a policy anywhere else. Without one, the
+built-in conservative policy applies: no providers, no network, no execution. Validate the file in the operator's
+own CI with `barc policy validate --repository <checkout>`. That command also rejects a policy accidentally placed
+inside the repository being maintained.
+
 ## Planned distribution
 
 | Form | Use | Task |

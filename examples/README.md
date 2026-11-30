@@ -12,6 +12,10 @@ from the implementation.
 | [`dotnet-library`](dotnet-library/.barc/config.yaml) | A .NET library that allows low-risk changes as draft pull requests. |
 | [`node-service`](node-service/.barc/config.yaml) | A Node.js service with event triggers, risk rules and two providers. |
 
+[`policy/barc-policy.yaml`](policy/barc-policy.yaml) is an example **central operator policy**. It does not live in
+a repository: pass it with `--policy` or `BARC_POLICY_FILE`. It is validated by the test suite against the validator
+and [`schemas/barc-policy.v1.schema.json`](../schemas/barc-policy.v1.schema.json). Its model ids are placeholders.
+
 > **Implementation status:** BARC 0.1 validates these files. Discovery, execution and pull request
 > publishing are planned (see [`docs/roadmap/roadmap.md`](../docs/roadmap/roadmap.md)); enabling them today
 > produces a `CFG0200` "not implemented" warning.
