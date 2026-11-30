@@ -257,7 +257,8 @@ internal sealed partial class PolicyValidator(DiagnosticBag diagnostics, string?
             return null;
         }
 
-        return Path.GetFullPath(path, baseDirectory ?? Directory.GetCurrentDirectory());
+        // Qualify the base first: Path.GetFullPath(path, basePath) requires a fully qualified base (e.g. "/ops" is not one on Windows).
+        return Path.GetFullPath(path, Path.GetFullPath(baseDirectory ?? Directory.GetCurrentDirectory()));
     }
 
     private PolicyBudget Budget(RawPolicyBudget? raw)

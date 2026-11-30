@@ -198,11 +198,18 @@ public sealed class CentralPolicyTests : IDisposable
     public void The_content_hash_does_not_depend_on_where_the_policy_is_stored()
     {
         const string Yaml = "schema_version: 1\nprice_table: ./prices.yaml\n";
-        var here = CentralPolicyLoader.LoadText(Yaml, TestSource, "/ops/a").Policy!;
-        var there = CentralPolicyLoader.LoadText(Yaml, TestSource, "/srv/elsewhere").Policy!;
+        var here = CentralPolicyLoader.LoadText(Yaml, TestSource, Path.Combine(_directory, "a")).Policy!;
+        var there = CentralPolicyLoader.LoadText(Yaml, TestSource, Path.Combine(_directory, "elsewhere", "b")).Policy!;
         Assert.NotEqual(here.PriceTablePath, there.PriceTablePath);
         Assert.Equal("./prices.yaml", here.PriceTableReference);
         Assert.Equal(here.ContentHash, there.ContentHash);
+    }
+
+    [Fact]
+    public void A_relative_base_directory_is_qualified_instead_of_failing()
+    {
+        var policy = CentralPolicyLoader.LoadText("schema_version: 1\nprice_table: prices.yaml\n", TestSource, "relative/dir").Policy!;
+        Assert.True(Path.IsPathFullyQualified(policy.PriceTablePath!));
     }
 
     [Fact]
