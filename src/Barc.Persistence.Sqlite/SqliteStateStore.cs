@@ -88,6 +88,14 @@ public sealed class SqliteStateStore : IStateStore
     /// <inheritdoc />
     public async Task<IStateTransaction> BeginAsync(CancellationToken cancellationToken = default)
     {
+        var (connection, transaction) = await BeginImmediateAsync(cancellationToken).ConfigureAwait(false);
+        return new SqliteStateTransaction(connection, transaction);
+    }
+
+    /// <summary>Opens a connection and starts a <c>BEGIN IMMEDIATE</c> transaction (write lock taken up front, so writers
+    /// are serialized and never deadlock on a lock upgrade).</summary>
+    internal async Task<(SqliteConnection Connection, SqliteTransaction Transaction)> BeginImmediateAsync(CancellationToken cancellationToken)
+    {
         var connection = new SqliteConnection(_connectionString);
         try
         {
@@ -98,9 +106,7 @@ public sealed class SqliteStateStore : IStateStore
                 await pragma.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
             }
 
-            // BEGIN IMMEDIATE: take the write lock up front, so two writers never deadlock on a lock upgrade.
-            var transaction = connection.BeginTransaction(System.Data.IsolationLevel.Serializable, deferred: false);
-            return new SqliteStateTransaction(connection, transaction);
+            return (connection, connection.BeginTransaction(System.Data.IsolationLevel.Serializable, deferred: false));
         }
         catch
         {

@@ -1,8 +1,9 @@
 # Persistence, idempotency, error handling and recovery
 
 > **Status:** Implemented: the state store port, the SQLite store with migrations, and the in-memory store
-> ([BARC-022](../roadmap/tasks/BARC-022.md)) for findings, tasks and key/values. No CLI command uses it yet
-> ([BARC-029](../roadmap/tasks/BARC-029.md)). Planned: audit log, run identity, step journal, budget ledger.
+> ([BARC-022](../roadmap/tasks/BARC-022.md)) for findings, tasks and key/values; the budget ledger tables
+> ([BARC-043](../roadmap/tasks/BARC-043.md)). No CLI command uses it yet ([BARC-029](../roadmap/tasks/BARC-029.md)).
+> Planned: audit log, run identity, step journal.
 > Persistence strategy: [ADR-0014](../decisions/0014-persistence-strategy.md) (Proposed — storage location in hosted
 > CI is an open decision).
 
@@ -55,6 +56,11 @@ never contain or reach BARC's state. On Unix the directory is created `0700` and
 **Durability.** WAL journal with `synchronous = FULL`. A test kills a child process in the middle of a transaction
 and verifies that none of its changes are visible and `PRAGMA integrity_check` passes.
 
+**Budget ledger** (migration `0002_budget_ledger.sql`): `ledger_entries`, `ledger_entry_scopes` (indexed by scope)
+and `ledger_operations` (idempotency outcomes), all append-only. Amounts are stored as invariant decimal text
+and summed in C#, never as floating point. A reservation that was written before a crash keeps counting as
+spent after reopening, because the commit or release never happened.
+
 The audit log ([BARC-023](../roadmap/tasks/BARC-023.md)) will add a hash chain across all entries so that truncation
 or edits are detectable even by someone who bypasses the triggers.
 
@@ -91,6 +97,7 @@ Failures are always visible in the run report; no step converts a failure into s
 
 ## 6. State loss
 
-Loss of the store must never cause unauthorized actions. On an empty store BARC: treats the current budget period
-as exhausted until an operator acknowledges (fail-closed); rebuilds open-proposal state from platform metadata
+Loss of the store must never cause unauthorized actions. On an empty store BARC: denies every budget reservation
+until an operator explicitly initializes the ledger, recording who and why (implemented: `IBudgetLedger.InitializeAsync`,
+fail-closed); rebuilds open-proposal state from platform metadata
 (`Barc-Task` trailers); re-discovers findings, which then deduplicate against open proposals.

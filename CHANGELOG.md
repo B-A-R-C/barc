@@ -11,6 +11,10 @@ Bootstrap of the project foundation (milestone M0). Version `0.1.0-alpha.0`; no 
 
 ### Added
 
+- Budget ledger (BARC-043): `IBudgetLedger` with atomic multi-scope reservations, commits that record overruns in
+  full and block the scope until an operator acknowledges, expired leases that keep counting as spent, idempotent
+  operations, and operator-only initialization; in-memory and SQLite storages (migration `0002_budget_ledger.sql`,
+  append-only tables).
 - Usage and cost model (BARC-041): `TokenUsage` with nullable, non-overlapping components (unknown is never
   zero), `UsageDimension`, `CostRecord` with kind-specific invariants, and `CostSummary`, which never totals
   across cost kinds or currencies.

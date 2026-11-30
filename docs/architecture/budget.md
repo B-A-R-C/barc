@@ -5,8 +5,9 @@
 > `CostRecord`, `CostSummary` ([BARC-041](../roadmap/tasks/BARC-041.md)); validation of the `budget` configuration section
 > (non-negative limits, nesting `per_task ≤ per_run ≤ daily ≤ monthly`, token limits, timeouts,
 > `reserve_fraction`, and the rule that enabling a provider requires `per_task` and `monthly` limits).
-> · Planned: ledger, scopes, price tables, funding sources, governor, reports
-> ([BARC-042](../roadmap/tasks/BARC-042.md) … [BARC-048](../roadmap/tasks/BARC-048.md),
+> · Implemented: the append-only ledger with reservations ([BARC-043](../roadmap/tasks/BARC-043.md)).
+> · Planned: scopes and limits policy, price tables, funding sources, governor, reports
+> ([BARC-042](../roadmap/tasks/BARC-042.md), [BARC-044](../roadmap/tasks/BARC-044.md) … [BARC-048](../roadmap/tasks/BARC-048.md),
 > [BARC-093](../roadmap/tasks/BARC-093.md), [BARC-094](../roadmap/tasks/BARC-094.md)). BARC 0.1 spends nothing.
 
 Decision record: [ADR-0011](../decisions/0011-fail-closed-budget-enforcement.md).
@@ -64,46 +65,81 @@ across kinds or currencies, and `Money` throws on cross-currency arithmetic.
 
 ## Ledger
 
-The ledger ([BARC-043](../roadmap/tasks/BARC-043.md)) is an append-only sequence of entries in the state store
-([persistence-and-recovery.md](persistence-and-recovery.md)):
+> **Status:** Implemented ([BARC-043](../roadmap/tasks/BARC-043.md)): `IBudgetLedger` and the `BudgetLedger` engine in
+> `Barc.Core.Budget`, with in-memory and SQLite storages. Not yet wired to provider calls; the metered gateway is
+> [BARC-056](../roadmap/tasks/BARC-056.md).
 
-| Entry | Meaning |
-|---|---|
-| `reserve(id, scopes, amount, expires_at)` | Capacity held for a pending action |
-| `commit(id, reported_usage, amount)` | Actual (reported) cost of the action; ≤ reservation unless the provider over-delivered |
-| `release(id, amount)` | Return of unused reserved capacity |
-| `expire(id)` | Reservation abandoned (crash, timeout); treated as **spent** until reconciled |
-| `adjust(scope, amount, reason, actor)` | Operator correction (e.g. after billing reconciliation); always human-attributed |
+The ledger is an append-only sequence of entries in the state store database
+([persistence-and-recovery.md](persistence-and-recovery.md)). Entries are never updated or deleted; SQLite triggers
+enforce this.
 
-Available capacity for a scope = limit − Σ commits − Σ open reservations − Σ expired reservations, per period.
+| Entry | Written by | Meaning |
+|---|---|---|
+| `Initialized` | Operator (human) | The ledger may be used. Until then, and again after state loss, **every reservation is denied**. |
+| `Reserved` | `TryReserveAsync` | Worst-case amount (an estimate) held in every listed scope, with a lease expiry. |
+| `Committed` | `CommitAsync` | Actual reported or billed cost; closes the reservation. If larger than reserved, recorded in full and flagged **overrun**. |
+| `Released` | `ReleaseAsync`; operator `ReleaseExpiredAsync` | Unused reservation returned; closes it. Expired reservations can only be released by an operator, with a reason. |
+| `Expired` | Next successful operation touching the scope | Lease passed without commit or release. Still counts as spent. |
+| `Adjusted` | Operator | Signed correction, e.g. after billing reconciliation. |
+| `OverrunAcknowledged` | Operator | Unblocks a scope blocked by an overrun. |
+
+**Balance of a scope** = Σ committed actual costs + Σ open reservations (including expired ones) + Σ adjustments.
+A reservation succeeds only if, for **every** requested scope, `spent + amount ≤ limit`, the scope's currency matches,
+and the scope is not overrun-blocked. Limits arrive with each request (budget policy, [BARC-044](../roadmap/tasks/BARC-044.md));
+the ledger only guarantees consistent accounting.
+
+```mermaid
+stateDiagram-v2
+  [*] --> Active : TryReserve (fits every scope)
+  Active --> Closed : Commit (actual cost; overrun blocks the scopes)
+  Active --> Closed : Release (unused)
+  Active --> Expired : lease passes (still counts as spent)
+  Expired --> Closed : late Commit (reconciliation)
+  Expired --> Closed : operator ReleaseExpired (actor + reason)
+  Closed --> [*]
+```
+
+Guarantees:
+
+- **Atomic across scopes.** Each operation is one session: a SQLite `BEGIN IMMEDIATE` transaction or an exclusive
+  in-memory session. The balance check and the append it justifies cannot be separated by another writer. A
+  reservation that does not fit every scope appends nothing. Test: 100 concurrent reservations against room for
+  10 yield exactly 10.
+- **Idempotent.** Every operation takes an idempotency key. Its outcome, denials included, is stored with a hash of
+  the request. A replay returns the original outcome and appends nothing; reusing a key for a different request
+  raises `IdempotencyKeyReusedException`.
+- **Fail closed.** Expired leases count as spent, because the call may have happened. An uninitialized ledger denies
+  everything. Currencies are never converted: a mismatch denies the reservation or rejects the commit. Commits
+  must be reported or billed costs, never estimates.
+- **Clock-independent correctness.** Time only decides when a lease counts as expired, and expiry never frees budget.
 
 ```mermaid
 sequenceDiagram
   participant A as Activity (e.g. planner)
-  participant G as Metered gateway
+  participant G as Metered gateway (planned, BARC-056)
   participant L as Budget ledger
   participant P as Provider adapter
   A->>G: SendAsync(request, budget context)
   G->>G: price lookup (unknown ⇒ refuse)
   G->>G: worst case = input tokens + max output tokens
-  G->>L: reserve(worst case, all scopes)
-  alt any scope insufficient
-    L-->>G: denied (scope, available)
+  G->>L: TryReserve(worst case, all scopes)
+  alt any scope insufficient, overrun-blocked or ledger uninitialized
+    L-->>G: ReservationDenied (reason, scope, remaining)
     G-->>A: BudgetExceeded (no call made)
   else reserved
-    L-->>G: reservation id
+    L-->>G: Reservation
     G->>P: request
     P-->>G: response + reported usage
-    G->>L: commit(reported cost)
-    G->>L: release(remainder)
+    G->>L: Commit(reported cost) — closes the reservation
     G-->>A: response
   end
-  Note over G,L: No usage reported ⇒ commit full reservation, flag model degraded
-  Note over L: Crash before commit ⇒ reservation expires and counts as spent
+  Note over G,L: No usage reported ⇒ commit the full reservation, flag model degraded (BARC-056)
+  Note over L: Crash before commit ⇒ lease expires and keeps counting as spent
 ```
 
-Over-delivery (reported cost greater than the reservation) is committed in full, recorded as an anomaly, and
-blocks further calls with that model in the run until an operator reviews the price table or adapter.
+An overrun (reported cost greater than the reservation) is committed in full and blocks every scope of the
+reservation until an operator acknowledges it (implemented). The gateway will additionally stop using that model
+for the rest of the run ([BARC-056](../roadmap/tasks/BARC-056.md)).
 
 ## Scopes and periods
 
@@ -139,7 +175,7 @@ to a broken build.
 | No price for the resolved model | Refuse the call |
 | Request without a maximum output size | Refuse the call |
 | Provider reports no usage | Commit the full reservation; mark degraded |
-| Ledger for the current period missing or unreadable | Assume the period is exhausted until an operator restores or explicitly resets it |
+| Ledger missing (new or lost state store) | Every reservation is denied until an operator initializes the ledger (implemented, BARC-043) |
 | Clock skew or period ambiguity | Attribute to the more restrictive period |
 | Currency mismatch between price table and budget | Refuse; no implicit conversion (`Money` throws) |
 | Provider enabled without `per_task` and `monthly` limits | Configuration invalid (implemented: `CFG0100`) |

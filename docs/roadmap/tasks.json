@@ -799,7 +799,7 @@
       "title": "Budget ledger with reservations, fail-closed",
       "milestone": "M4",
       "priority": "critical",
-      "status": "planned",
+      "status": "done",
       "dependencies": [
         "BARC-041",
         "BARC-022"

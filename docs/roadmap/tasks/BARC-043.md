@@ -3,7 +3,7 @@ id: BARC-043
 title: "Budget ledger with reservations, fail-closed"
 milestone: M4
 priority: critical
-status: planned
+status: done
 dependencies: [BARC-041, BARC-022]
 optional_dependencies: []
 complexity: large
@@ -67,12 +67,12 @@ guarantees atomic, consistent accounting.
 
 ## Acceptance criteria
 
-- [ ] 100 concurrent reservations against a limit that fits 10 result in exactly 10 successes (SQLite test).
-- [ ] A reservation spanning two scopes where one is exhausted fails and appends nothing.
-- [ ] Commit with actual > reserved records the overrun and blocks the scope until acknowledged.
-- [ ] Expired leases keep counting as spent; release by operator requires actor and reason.
-- [ ] Replaying an operation with the same idempotency key returns the original result and appends nothing.
-- [ ] Ledger entries are never updated or deleted (verified by a trigger or test on the table).
+- [x] 100 concurrent reservations against a limit that fits 10 result in exactly 10 successes (SQLite test).
+- [x] A reservation spanning two scopes where one is exhausted fails and appends nothing.
+- [x] Commit with actual > reserved records the overrun and blocks the scope until acknowledged.
+- [x] Expired leases keep counting as spent; release by operator requires actor and reason.
+- [x] Replaying an operation with the same idempotency key returns the original result and appends nothing.
+- [x] Ledger entries are never updated or deleted (verified by a trigger or test on the table).
 
 ## Required tests
 
@@ -81,6 +81,29 @@ guarantees atomic, consistent accounting.
 - Simulated crash: reserve, drop process state, reopen store → reservation still counts.
 - Lost-store scenario → scope reported exhausted.
 - Cross-currency reservation against a scope in another currency → denied, never converted.
+
+## Implementation notes
+
+- **One engine, two storages.** All accounting rules live in `BudgetLedger` (`Barc.Core.Budget`) on top of
+  `ILedgerStorage`, which only offers serialized sessions, appends and queries. `SqliteLedgerStorage` (one
+  `BEGIN IMMEDIATE` transaction per operation) and `InMemoryLedgerStorage` pass the same contract suite. The spec
+  named the SQLite class `SqliteBudgetLedger`; the split makes it a storage instead.
+- **Two entry kinds added.**
+  - `Initialized`: requirement 7 is implemented as explicit operator initialization. A new or lost store has no
+    such entry, so every reservation is denied until a human initializes it (ADR-0014's "until an operator
+    restores or resets").
+  - `OverrunAcknowledged`: makes unblocking an overrun scope an audited entry instead of an overloaded `Adjusted`.
+- **Expiry is recorded lazily.** `Expired` entries are appended by the next *successful* operation that touches the
+  reservation's scopes, so a denied reservation still appends nothing. Expired and active reservations count the
+  same, so when the entry is written never affects a decision.
+- **Commit closes the reservation.** There is no separate release of the unused remainder; the balance replaces the
+  reserved amount with the actual one.
+- **Idempotency covers denials.** A replayed denied reservation returns the original denial even if room has since
+  become available. Reusing a key for a different request raises `IdempotencyKeyReusedException`.
+- **Operator-only operations** (initialize, release expired, acknowledge overrun, adjust) require a `Human` actor and
+  a reason.
+- **Crash test.** "Drop process state, reopen" is covered by reopening the store from a new instance. Process-kill
+  atomicity of SQLite transactions is already proven by BARC-022's crash test.
 
 ## Security considerations
 
