@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "repository": "example-org/fast-collections",
-  "central_policy_hash": "sha256:a126d311b09de8da5be7c927e631a8bddee3b1284475593b270a8db1ffd65bc6",
+  "central_policy_hash": "sha256:6c73f6cc1584f80df5e6a415a15b0fb56cbb60674b875112b094657f8e626e1e",
   "discovery": {
     "value": true,
     "source": "Repository:capabilities.discovery"

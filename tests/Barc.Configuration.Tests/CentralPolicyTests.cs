@@ -195,6 +195,17 @@ public sealed class CentralPolicyTests : IDisposable
     }
 
     [Fact]
+    public void The_content_hash_does_not_depend_on_where_the_policy_is_stored()
+    {
+        const string Yaml = "schema_version: 1\nprice_table: ./prices.yaml\n";
+        var here = CentralPolicyLoader.LoadText(Yaml, TestSource, "/ops/a").Policy!;
+        var there = CentralPolicyLoader.LoadText(Yaml, TestSource, "/srv/elsewhere").Policy!;
+        Assert.NotEqual(here.PriceTablePath, there.PriceTablePath);
+        Assert.Equal("./prices.yaml", here.PriceTableReference);
+        Assert.Equal(here.ContentHash, there.ContentHash);
+    }
+
+    [Fact]
     public void Sources_follow_the_documented_precedence()
     {
         Assert.Equal(new PolicySource(PolicySourceKind.CommandLine, Path.Combine(_directory, "cli.yaml")), CentralPolicyLoader.ResolveSource("cli.yaml", "env.yaml", _directory));

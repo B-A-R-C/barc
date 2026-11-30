@@ -83,8 +83,8 @@ and `CFG00xx` source codes. Policy-specific errors use `POL0xxx`.
 - **Overrides only narrow.** `repositories[].match` uses path-pattern syntax over `owner/name`. Per-repository
   budget limits and autonomy settings that would widen the organization policy are errors (`POL0107`).
 - **Auditable.** `CentralPolicy.ContentHash` is `sha256:` over a canonical encoding of the policy content, not the
-  raw bytes, so comments, key order and number formatting (`100` vs `100.0`) do not change it. Run reports will
-  record it.
+  raw bytes, so comments, key order and number formatting (`100` vs `100.0`) do not change it. File references are
+  hashed as written, so the same policy has the same hash wherever it is stored. Run reports will record it.
 
 Reference: [`examples/policy/barc-policy.yaml`](../../examples/policy/barc-policy.yaml),
 [`schemas/barc-policy.v1.schema.json`](../../schemas/barc-policy.v1.schema.json),

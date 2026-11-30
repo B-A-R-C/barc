@@ -110,7 +110,9 @@ its conservative values.
 - **Built-in policy = an empty policy file.** `schema_version: 1` alone has the same content hash as the built-in
   policy. The test pins its conservative values.
 - **Content hash** is over a canonical encoding of the *model*. Decimal scale is normalized, because a test found
-  that `100` and `100.0` hashed differently. Comments, key order and formatting do not change it.
+  that `100` and `100.0` hashed differently. Comments, key order and formatting do not change it. File references
+  enter the hash **as written** (`PriceTableReference`), not as resolved absolute paths (`PriceTablePath`): CI found
+  that the same policy otherwise hashed differently on each machine.
 - **Repository overrides** use path-pattern syntax over `owner/name` and are validated to only narrow. Merging them
   into an effective policy is [BARC-014](BARC-014.md).
 - **Missing file.** A named but missing policy file is an error (`CFG0001`, exit 3), never a silent fallback to the

@@ -45,6 +45,7 @@ internal sealed partial class PolicyValidator(DiagnosticBag diagnostics, string?
 
         var autonomy = Autonomy(raw.Autonomy, "autonomy");
         var budget = Budget(raw.Budget);
+        var priceTablePath = PriceTable(raw.PriceTable);
         var policy = new CentralPolicy
         {
             SchemaVersion = version,
@@ -52,7 +53,8 @@ internal sealed partial class PolicyValidator(DiagnosticBag diagnostics, string?
             OrganizationId = organization,
             Autonomy = new PolicyAutonomy(autonomy.MaxAutoAuthorize, autonomy.AllowExecution ?? false, autonomy.AllowPullRequests ?? false),
             Providers = Providers(raw.Providers),
-            PriceTablePath = PriceTable(raw.PriceTable),
+            PriceTableReference = priceTablePath is null ? null : raw.PriceTable,
+            PriceTablePath = priceTablePath,
             Budget = budget,
             AllowedHosts = Hosts(raw.Network?.AllowedHosts),
             Repositories = [],
@@ -100,7 +102,8 @@ internal sealed partial class PolicyValidator(DiagnosticBag diagnostics, string?
             }
 
             w.WriteEndArray();
-            w.WriteString("price_table", policy.PriceTablePath);
+            // The reference as written, not the resolved absolute path: the hash identifies content, not location.
+            w.WriteString("price_table", policy.PriceTableReference);
             w.WriteString("currency", policy.Budget.Currency);
             Limits(w, "limits", policy.Budget.Limits);
             w.WriteStartArray("allowed_hosts");

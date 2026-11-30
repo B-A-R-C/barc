@@ -85,7 +85,11 @@ public sealed record CentralPolicy
     /// <summary>Gets the allowed providers.</summary>
     public required IReadOnlyList<PolicyProvider> Providers { get; init; }
 
-    /// <summary>Gets the absolute path of the price table (consumed by BARC-042), if given.</summary>
+    /// <summary>Gets the price table reference exactly as written in the policy file, if given. Part of the content hash.</summary>
+    public string? PriceTableReference { get; init; }
+
+    /// <summary>Gets the absolute path of the price table (consumed by BARC-042), resolved against the policy file's directory.
+    /// Not part of the content hash, so the same policy hashes identically wherever it is stored.</summary>
     public string? PriceTablePath { get; init; }
 
     /// <summary>Gets the organization budget.</summary>
@@ -114,6 +118,7 @@ public sealed record CentralPolicy
         OrganizationId = null,
         Autonomy = new PolicyAutonomy(null, AllowExecution: false, AllowPullRequests: false),
         Providers = [],
+        PriceTableReference = null,
         PriceTablePath = null,
         Budget = new PolicyBudget("USD", new MoneyLimits(null, null, null, null)),
         AllowedHosts = [],
