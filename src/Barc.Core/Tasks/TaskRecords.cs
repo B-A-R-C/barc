@@ -65,7 +65,7 @@ public sealed record TaskPlan(int Revision, TaskPlanContent Content, Actor Autho
 /// </summary>
 /// <param name="Actor">The human or policy that authorized.</param>
 /// <param name="PlanRevision">The plan revision that was authorized.</param>
-/// <param name="SnapshotId">The repository snapshot (commit and configuration) the authorization applies to.</param>
+/// <param name="SnapshotId">The repository snapshot (repository, branch, commit, configuration and policy; <see cref="Repositories.RepositorySnapshot.Id"/>) the authorization applies to.</param>
 /// <param name="Risk">The task's risk at the time of authorization.</param>
 /// <param name="BudgetReservationId">The budget reservation backing execution, once budgets exist (BARC-043).</param>
 /// <param name="PolicyRuleId">The policy rule that authorized, required when <paramref name="Actor"/> is a policy.</param>

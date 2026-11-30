@@ -17,13 +17,13 @@ public sealed class TaskRehydrationTests
         var task = new EngineeringTask(new TaskId(Guid.CreateVersion7(Now)), "title", TaskOrigin.FromDefinition("keep-docs-current"), RiskLevel.Low);
         task.TransitionTo(TaskState.Evaluated, Barc, "scored", Now);
         task.Plan(Content, Agent, "initial", Now);
-        task.Authorize(1, "snap-1", Maintainer, "ok", Now);
-        task.StartAttempt("snap-1", Barc, "a1", Now);
+        task.Authorize(1, "snap1:1111111111111111111111111111111111111111111111111111111111111111", Maintainer, "ok", Now);
+        task.StartAttempt("snap1:1111111111111111111111111111111111111111111111111111111111111111", Barc, "a1", Now);
         task.TransitionTo(TaskState.Failed, Barc, "build failed", Now);
         task.Plan(Content, Agent, "fix build", Now);
         task.ChangeRisk(RiskLevel.Medium, Agent, "wider scope", Now);
-        task.Authorize(2, "snap-2", Maintainer, "ok again", Now);
-        task.StartAttempt("snap-2", Barc, "a2", Now);
+        task.Authorize(2, "snap1:2222222222222222222222222222222222222222222222222222222222222222", Maintainer, "ok again", Now);
+        task.StartAttempt("snap1:2222222222222222222222222222222222222222222222222222222222222222", Barc, "a2", Now);
         task.CompleteExecution("sha256:x", Barc, "diff", Now);
         task.RecordValidation(true, "v2", Barc, "passed", Now);
         return task;
@@ -80,7 +80,7 @@ public sealed class TaskRehydrationTests
     {
         var snapshot = BusyTask().ToSnapshot();
         var events = snapshot.Events.ToList();
-        events[2] = new TaskAuthorized(1, "snap-1", null, null, Agent, "self-approved", Now);
+        events[2] = new TaskAuthorized(1, "snap1:1111111111111111111111111111111111111111111111111111111111111111", null, null, Agent, "self-approved", Now);
         Assert.Throws<CorruptTaskHistoryException>(() => EngineeringTask.Rehydrate(snapshot with { Events = events }));
     }
 

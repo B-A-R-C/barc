@@ -3,7 +3,7 @@ id: BARC-026
 title: "Repository snapshot identity and staleness detection"
 milestone: M2
 priority: high
-status: planned
+status: done
 dependencies: [BARC-011, BARC-021]
 optional_dependencies: []
 complexity: small
@@ -52,14 +52,37 @@ Pure domain logic; obtaining `changedPaths` between commits is the workspace's j
 
 ## Acceptance criteria
 
-- [ ] Any configuration or policy change makes the snapshot `Stale`.
-- [ ] Head movement touching only out-of-scope paths is `StaleButCompatible`.
-- [ ] Scope intersection uses the BARC-011 matcher.
-- [ ] Invalid commit ids are rejected.
+- [x] Any configuration or policy change makes the snapshot `Stale`.
+- [x] Head movement touching only out-of-scope paths is `StaleButCompatible`.
+- [x] Scope intersection uses the BARC-011 matcher.
+- [x] Invalid commit ids are rejected.
 
 ## Required tests
 
 - Table-driven evaluator tests; snapshot id determinism golden vector.
+
+## Implementation notes
+
+- **Location.** `Barc.Core.Repositories`: `CommitId`, `SnapshotId`, `RepositorySnapshot`, `ConfigurationHash`,
+  `Staleness`, `StalenessResult`, `StalenessEvaluator`. Pure; no I/O, no clock.
+- **Snapshot id.** `snap1:` + SHA-256 over `{"v":1,"repository":…,"branch":…,"commit":…,"configuration":…,"policy":…}`,
+  using the fingerprint v1 string escaping and strict UTF-8. `CapturedAt` is excluded so the same state captured twice
+  has the same id. Golden vectors (ASCII and non-ASCII branch) come from an independent Python computation.
+- **Repository identity** is the controller-supplied `owner/name` (as in BARC-014's per-repository overrides), held as a
+  `RepositoryPath`. Branch names follow a conservative subset of git's ref-name rules.
+- **Commit ids** must be exactly 40 or 64 hex characters and are normalized to lowercase; `HEAD`, refs, option-like
+  text and full-width digits are rejected. The default value is rejected by `RepositorySnapshot`.
+- **Configuration hash.** `sha256:` over `<path>\0<sha256(bytes)>\n` lines ordered by path; only paths matching
+  `.barc/config.yaml` or `.barc/tasks/**` (BARC-011 semantics, so `.barc/tasks` itself also matches) are accepted,
+  duplicates are rejected, and no files hash to SHA-256 of the empty string.
+- **Evaluator signature.** `Evaluate(bound, current, changedPaths, scope)`: the spec's `currentHead` is a full current
+  snapshot, because configuration and policy hashes must be compared too, and the task's scope is passed explicitly
+  as a `PathPatternSet`. Unknown changed paths (`null`) after head movement are `Stale` (fail closed). A different
+  repository or branch is `Stale`.
+- **Aggregate binding.** `TaskAuthorized` and `TaskAttemptStarted` now require a `snap1:` id (also on replay), replacing
+  the free-form snapshot strings of BARC-021. The event payload type stays `string`, so stored rows are unchanged.
+- **Not yet wired.** Capturing snapshots and calling the evaluator before execution is orchestration work
+  (BARC-031 provides the workspace and changed paths; BARC-060 onward use it).
 
 ## Security considerations
 

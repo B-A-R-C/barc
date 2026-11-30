@@ -15,6 +15,14 @@ Bootstrap of the project foundation (milestone M0). Version `0.1.0-alpha.0`; no 
   `providers[].budget.limits.{daily,monthly}` and `organization.budget.limits.{daily,monthly}` (additive, no schema
   version bump; content hashes of policies without them are unchanged); `provider:<id>/…` and `organization:<id>/…`
   UTC day and month scopes planned only when configured; `BudgetContext.ProviderId`; `POL0112`.
+- Repository snapshots (BARC-026): `Barc.Core.Repositories` with `CommitId` (40 or 64 hex characters),
+  `RepositorySnapshot` and its `snap1:` `SnapshotId` over repository, branch, commit, configuration hash and policy
+  hash; `ConfigurationHash` over `.barc/config.yaml` and `.barc/tasks/**`; `StalenessEvaluator` returning `Fresh`,
+  `StaleButCompatible` or `Stale` (fail closed when changed paths are unknown).
+- Operator price table (BARC-042): `barc-prices` schema v1 (`schemas/barc-prices.v1.schema.json`), `PriceTableLoader`
+  with `PRC0xxx` diagnostics, `PriceTable` lookup over half-open UTC intervals with explicit unknown reasons, and
+  `CostEstimator`, which rounds up and treats unpriced or unknown usage as unknown, never zero. Fictitious example in
+  `examples/policy/prices.yaml`.
 - Budget scopes (BARC-044): `BudgetPlanner` derives task, run, per-repository UTC day and month scopes (and token
   scopes) with effective limits; proactive work leaves `reserve_fraction` of day and month limits for reactive work;
   `BudgetGate` reserves money and tokens and releases money if tokens are denied; `EffectivePolicy.ToBudgetLimits()`.
@@ -67,6 +75,7 @@ Bootstrap of the project foundation (milestone M0). Version `0.1.0-alpha.0`; no 
 
 ### Changed
 
+- Task authorizations and attempts accept only `snap1:` repository snapshot ids (also when replaying stored events).
 - The hardened YAML reading pipeline is shared by configuration and policy (`StrictYaml`); source-level `CFG00xx`
   codes apply to every BARC YAML file.
 - Task lifecycle: `Authorized → Planned` added (plan revised or risk raised invalidates the authorization).

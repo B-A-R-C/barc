@@ -184,7 +184,7 @@ public sealed class EngineeringTask
 
     /// <summary>Authorizes the current plan revision for one repository snapshot.</summary>
     /// <param name="planRevision">The revision being approved; must be the current one.</param>
-    /// <param name="snapshotId">The repository snapshot the approval applies to.</param>
+    /// <param name="snapshotId">The repository snapshot the approval applies to (<see cref="Repositories.RepositorySnapshot.Id"/>, <c>snap1:</c> format).</param>
     /// <param name="actor">A human, or a policy (which also needs <paramref name="policyRuleId"/>).</param>
     /// <param name="reason">Why.</param>
     /// <param name="occurredAt">When.</param>
@@ -282,7 +282,7 @@ public sealed class EngineeringTask
                 break;
 
             case TaskAuthorized e:
-                ArgumentException.ThrowIfNullOrWhiteSpace(e.SnapshotId);
+                RequireSnapshotId(e.SnapshotId);
                 if (State != TaskState.Planned)
                 {
                     throw new InvalidTaskTransitionException(Id, State, TaskState.Authorized, e.Actor, "only planned tasks can be authorized.");
@@ -322,7 +322,7 @@ public sealed class EngineeringTask
                 break;
 
             case TaskAttemptStarted e:
-                ArgumentException.ThrowIfNullOrWhiteSpace(e.SnapshotId);
+                RequireSnapshotId(e.SnapshotId);
                 if (State != TaskState.Authorized)
                 {
                     throw new InvalidTaskTransitionException(Id, State, TaskState.Executing, e.Actor, "only authorized tasks can start an attempt.");
@@ -428,4 +428,12 @@ public sealed class EngineeringTask
 
     private TaskInvariantViolationException Violation(TaskEvent taskEvent, string detail) =>
         new($"Task {Id} ({State}): {taskEvent.GetType().Name} by {taskEvent.Actor} rejected: {detail}");
+
+    private static void RequireSnapshotId(string snapshotId)
+    {
+        if (!Repositories.SnapshotId.TryParse(snapshotId, out _))
+        {
+            throw new ArgumentException($"'{snapshotId}' is not a repository snapshot id (snap1:<64 hex>).", nameof(snapshotId));
+        }
+    }
 }

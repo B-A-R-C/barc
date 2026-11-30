@@ -1,0 +1,30 @@
+# EXAMPLE PRICE TABLE — ALL VALUES ARE FICTITIOUS.
+# They are not real prices of any provider. Operators must enter prices they have verified for their own accounts
+# and contracts. Referenced by examples/policy/barc-policy.yaml (price_table: ./prices.yaml).
+schema_version: 1
+version: "example-2026-12-01"          # recorded on every estimate
+currency: USD
+prices:
+  - provider: anthropic
+    model: example-anthropic-model-small
+    billing: api-usage
+    effective_from: 2026-12-01T00:00:00Z
+    effective_until: null               # open-ended
+    per_million_tokens: { input: 1.00, output: 5.00, cached_input: 0.10, cache_write: 1.25 }
+  - provider: anthropic
+    model: example-anthropic-model-large
+    billing: api-usage
+    effective_from: 2026-06-01T00:00:00Z
+    effective_until: 2026-12-01T00:00:00Z   # exclusive: the next entry starts exactly here
+    per_million_tokens: { input: 4.00, output: 20.00 }
+  - provider: anthropic
+    model: example-anthropic-model-large
+    billing: api-usage
+    effective_from: 2026-12-01T00:00:00Z
+    per_million_tokens: { input: 3.00, output: 15.00, cached_input: 0.30, cache_write: 3.75 }
+  - provider: openai
+    model: example-openai-model
+    billing: api-usage
+    effective_from: 2026-12-01T00:00:00Z
+    per_million_tokens: { input: 2.00, output: 8.00, cached_input: 0.50, reasoning: 8.00 }
+    per_request: 0.0

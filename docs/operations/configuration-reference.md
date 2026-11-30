@@ -365,7 +365,7 @@ repository. Without either, the built-in conservative policy applies. Example:
 | `providers[].models[].id` | string | **required** | Opaque vendor id, 1–128 characters, no whitespace, unique per provider (`POL0103`, `POL0104`). |
 | `providers[].models[].tiers` | list of `economy`/`standard`/`frontier` | **required**, ≥ 1 | Unknown tiers rejected (`POL0102`). |
 | `providers[].budget.limits.{daily,monthly}` | number ≥ 0 | unset (no provider total) | **Provider totals** per UTC day / month across all repositories that share a ledger (`provider:<id>/…` scopes); only calls to that provider count. `daily` ≤ `monthly` (`POL0108`); within organization totals (`POL0112`). |
-| `price_table` | path | none | Resolved relative to the policy file; format defined by [BARC-042](../roadmap/tasks/BARC-042.md) (`POL0111`). |
+| `price_table` | path | none | Resolved relative to the policy file (`POL0111`); see [Price table](#price-table). |
 | `budget.currency` | ISO 4217 | `USD` | Currency of **every** limit in the file, including provider and organization totals (`POL0108`). |
 | `budget.limits.{per_task,per_run,daily,monthly}` | number ≥ 0 | unset (no central cap) | Caps for **each repository on its own**, combined with repository configuration by minimum; not shared totals. Must nest (`POL0108`); within organization totals (`POL0112`). |
 | `network.allowed_hosts` | list of host names | `[]` | Exact lowercase DNS names; no scheme, port, path or wildcard (`POL0106`). |
@@ -409,6 +409,28 @@ are in [configuration architecture](../architecture/configuration.md#1-three-lay
 `barc config explain` ([BARC-015](../roadmap/tasks/BARC-015.md)) will show each effective value and the layer that
 determined it. Configuration will be read from the default branch at the analyzed commit, never from a pull request
 branch ([ADR-0006](../decisions/0006-central-policy-precedence.md)).
+
+## Price table
+
+> **Status:** Implemented ([BARC-042](../roadmap/tasks/BARC-042.md)). Example (fictitious values):
+> [`examples/policy/prices.yaml`](../../examples/policy/prices.yaml).
+
+| Key | Type | Constraints |
+|---|---|---|
+| `schema_version` | integer | `1` (`PRC0100`). |
+| `version` | string | **Required**, 1–100 characters; recorded on every estimate (`PRC0103`). |
+| `currency` | ISO 4217 | **Required**; one currency per table, and entries cannot set their own (`PRC0107`). |
+| `prices[].provider` | identifier | **Required** (`PRC0103`). |
+| `prices[].model` | string | **Required**; opaque vendor id, 1–128 characters, no whitespace (`PRC0103`). |
+| `prices[].billing` | enum | **Required**: `api-usage`, `subscription`, `enterprise-contract`, `self-hosted` (`PRC0101`, `PRC0102`). |
+| `prices[].effective_from` | timestamp | **Required**, with an explicit offset, e.g. `2026-12-01T00:00:00Z` (`PRC0105`). |
+| `prices[].effective_until` | timestamp or `null` | Exclusive end; must be later than `effective_from`; `null` means open-ended (`PRC0105`). |
+| `prices[].per_million_tokens.{input,output}` | number ≥ 0 | **Required** (`PRC0101`, `PRC0104`). |
+| `prices[].per_million_tokens.{cached_input,cache_write,reasoning}` | number ≥ 0 | Optional. Usage in an unpriced dimension makes estimates unknown, never zero. |
+| `prices[].per_request` | number ≥ 0 | Optional; default `0`. |
+
+Intervals for the same provider, model and billing model must not overlap (`PRC0106`). A price table inside the
+analyzed repository is rejected (`PRC0001`). Maximum size: 1 MiB.
 
 ## Evolution
 

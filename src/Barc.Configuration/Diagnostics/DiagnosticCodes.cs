@@ -7,7 +7,7 @@ namespace Barc.Configuration.Diagnostics;
 /// <remarks>
 /// <c>CFG00xx</c>: source and syntax level, shared by every BARC YAML file. <c>CFG01xx</c>: semantic validation of
 /// repository configuration. <c>CFG02xx</c>: notices about capabilities the running BARC version does not implement
-/// yet. <c>POL0xxx</c>: central operator policy.
+/// yet. <c>POL0xxx</c>: central operator policy. <c>PRC0xxx</c>: price tables.
 /// The full table is documented in docs/operations/configuration-reference.md.
 /// </remarks>
 public static class DiagnosticCodes
@@ -158,4 +158,31 @@ public static class DiagnosticCodes
 
     /// <summary>Repository and central budgets use different currencies; currencies are never converted.</summary>
     public const string CurrencyMismatch = "POL1100";
+
+    /// <summary>The price table lies inside the analyzed repository; prices are operator-only input.</summary>
+    public const string PriceTableInsideRepository = "PRC0001";
+
+    /// <summary>The price table's <c>schema_version</c> is missing or unsupported.</summary>
+    public const string PriceSchemaVersion = "PRC0100";
+
+    /// <summary>A required price table value is missing.</summary>
+    public const string PriceRequiredValueMissing = "PRC0101";
+
+    /// <summary>A value is not one of the permitted identifiers.</summary>
+    public const string PriceInvalidEnumValue = "PRC0102";
+
+    /// <summary>The table version, a provider id or a model id is malformed.</summary>
+    public const string PriceInvalidIdentifier = "PRC0103";
+
+    /// <summary>A price is negative.</summary>
+    public const string PriceNegative = "PRC0104";
+
+    /// <summary>A timestamp is malformed or lacks an explicit UTC offset, or an interval is empty or inverted.</summary>
+    public const string PriceInvalidInterval = "PRC0105";
+
+    /// <summary>Two prices for the same provider, model and billing model have overlapping effective intervals.</summary>
+    public const string PriceOverlap = "PRC0106";
+
+    /// <summary>The currency is not a three-letter ISO 4217 code.</summary>
+    public const string PriceInvalidCurrency = "PRC0107";
 }

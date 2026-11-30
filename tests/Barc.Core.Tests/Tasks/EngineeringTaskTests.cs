@@ -8,7 +8,7 @@ namespace Barc.Core.Tests.Tasks;
 
 public sealed class EngineeringTaskTests
 {
-    private const string Snapshot = "snap-1";
+    private const string Snapshot = "snap1:1111111111111111111111111111111111111111111111111111111111111111";
     private static readonly DateTimeOffset Now = new(2026, 11, 30, 12, 0, 0, TimeSpan.Zero);
     private static readonly Actor Barc = new(ActorKind.System, "barc-planner");
     private static readonly Actor Agent = new(ActorKind.Agent, "session-1");
@@ -147,11 +147,24 @@ public sealed class EngineeringTaskTests
         Assert.Throws<TaskInvariantViolationException>(() => PlannedTask().Authorize(1, Snapshot, Maintainer, "manual", Now, policyRuleId: "rule"));
     }
 
+    [Theory]
+    [InlineData("snap-1")]
+    [InlineData("")]
+    [InlineData("snap1:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA")]
+    [InlineData("aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa")]
+    public void Authorizations_and_attempts_require_a_real_snapshot_id(string snapshotId)
+    {
+        Assert.Throws<ArgumentException>(() => PlannedTask().Authorize(1, snapshotId, Maintainer, "ok", Now));
+        var task = AuthorizedTask();
+        Assert.Throws<ArgumentException>(() => task.StartAttempt(snapshotId, Barc, "go", Now));
+        Assert.Equal(TaskState.Authorized, task.State);
+    }
+
     [Fact]
     public void Attempts_must_target_the_authorized_snapshot()
     {
         var task = AuthorizedTask();
-        Assert.Throws<TaskInvariantViolationException>(() => task.StartAttempt("snap-2", Barc, "newer commit", Now));
+        Assert.Throws<TaskInvariantViolationException>(() => task.StartAttempt("snap1:2222222222222222222222222222222222222222222222222222222222222222", Barc, "newer commit", Now));
         Assert.Equal(TaskState.Authorized, task.State);
         Assert.Empty(task.Attempts);
     }
@@ -169,8 +182,8 @@ public sealed class EngineeringTaskTests
 
         task.TransitionTo(TaskState.Planned, Barc, "retry with same plan", Now);
         Assert.Throws<InvalidTaskTransitionException>(() => task.StartAttempt(Snapshot, Barc, "retry without approval", Now));
-        task.Authorize(1, "snap-2", Maintainer, "retry approved on new commit", Now);
-        var second = task.StartAttempt("snap-2", Barc, "attempt 2", Now);
+        task.Authorize(1, "snap1:2222222222222222222222222222222222222222222222222222222222222222", Maintainer, "retry approved on new commit", Now);
+        var second = task.StartAttempt("snap1:2222222222222222222222222222222222222222222222222222222222222222", Barc, "attempt 2", Now);
         task.TransitionTo(TaskState.Blocked, Barc, "budget exhausted", Now);
 
         Assert.Equal(2, second.Number);

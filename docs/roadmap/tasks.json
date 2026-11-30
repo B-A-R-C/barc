@@ -546,7 +546,7 @@
       "title": "Repository snapshot identity and staleness detection",
       "milestone": "M2",
       "priority": "high",
-      "status": "planned",
+      "status": "done",
       "dependencies": [
         "BARC-011",
         "BARC-021"
@@ -784,7 +784,7 @@
       "title": "Operator price table: versioned, effective-dated, never hardcoded",
       "milestone": "M4",
       "priority": "critical",
-      "status": "planned",
+      "status": "done",
       "dependencies": [
         "BARC-041",
         "BARC-013"
