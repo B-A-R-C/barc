@@ -474,7 +474,7 @@
       "title": "Task aggregate completion: plans, attempts, authorization records and risk changes",
       "milestone": "M2",
       "priority": "critical",
-      "status": "planned",
+      "status": "done",
       "dependencies": [
         "BARC-003"
       ],

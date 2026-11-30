@@ -17,6 +17,7 @@
 | [BARC-007](docs/roadmap/tasks/BARC-007.md) | Architecture docs, 16 ADRs, threat model, roadmap M0–M12, 114 task files, `tasks.json` | Repository tests |
 | [BARC-011](docs/roadmap/tasks/BARC-011.md) | `Barc.Core.Paths`: path pattern matcher (syntax v1), `RepositoryPath`, `WritablePathPolicy` (protected > forbidden > allowed), protected git files at any depth (ADR-0017) | 64-row conformance corpus, property and performance tests; `CFG0106` for unsupported syntax |
 | [BARC-020](docs/roadmap/tasks/BARC-020.md) | Finding fingerprint algorithm v1: `FindingFingerprinter`, `FingerprintInput`, `EvidenceKeys`; hand-written canonical encoding, no line numbers | Golden vectors from an independent Python implementation (17 fingerprints, 12 evidence keys); invariance and sensitivity tests |
+| [BARC-021](docs/roadmap/tasks/BARC-021.md) | Complete task aggregate: origin, plan revisions, authorization records bound to plan revision and snapshot, numbered attempts, risk history, event replay (`Rehydrate`) | Per-invariant tests, rehydration round-trip, corruption detection (gap, reorder, forged authorization, post-terminal event) |
 | [BARC-008](docs/roadmap/tasks/BARC-008.md) | Consistency tests: task front matter, sections, dependency graph, index, roadmap rows, links, status lines | 10 repository tests |
 
 **Build and test results (Linux x64, .NET SDK 11.0.100, 2026-11-30):** `dotnet build Barc.slnx -c Release` —
@@ -27,6 +28,8 @@ Configuration 105, CLI 9, Repository 10); `dotnet format --verify-no-changes` cl
 ## 2. What BARC can do today
 
 - Validate `.barc/config.yaml` (schema v1) with stable diagnostics, line/column locations and JSON output.
+- Model engineering tasks with enforced lifecycle, plan, authorization, attempt and risk rules, replayable from
+  their events (library API in `Barc.Core.Tasks`; persisted once BARC-022 lands).
 - Compute stable finding fingerprints (library API in `Barc.Core.Findings`; consumed by finding intake once BARC-060 lands).
 - Match repository paths against patterns and decide write permission (library API in `Barc.Core.Paths`; used by
   configuration validation today, by policy and change-set enforcement once BARC-014 and BARC-075 land).
@@ -53,7 +56,7 @@ Configuration 105, CLI 9, Repository 10); `dotnet format --verify-no-changes` cl
 
 ## 4. Outstanding tasks
 
-- **Total:** 114 tasks — 10 `done`, 104 `planned`. Machine-readable: [docs/roadmap/tasks.json](docs/roadmap/tasks.json).
+- **Total:** 114 tasks — 11 `done`, 103 `planned`. Machine-readable: [docs/roadmap/tasks.json](docs/roadmap/tasks.json).
 - **M0 remaining:** [BARC-009](docs/roadmap/tasks/BARC-009.md) (repository
   protections — needs a maintainer with admin rights), [BARC-010](docs/roadmap/tasks/BARC-010.md) (code of conduct —
   needs an enforcement contact).
@@ -93,8 +96,8 @@ Configuration 105, CLI 9, Repository 10); `dotnet format --verify-no-changes` cl
 
 1. Complete BARC-009: protect `main` and require the three CI jobs (CI is green on all of them).
 2. Maintainers review ADRs 0001–0017 and decide D1 and D2.
-3. Next on the critical path: **[BARC-021](docs/roadmap/tasks/BARC-021.md) — task aggregate completion**, the
-   remaining blocker of the state store (**[BARC-022](docs/roadmap/tasks/BARC-022.md)**).
+3. Next on the critical path: **[BARC-022](docs/roadmap/tasks/BARC-022.md) — SQLite state store** (now unblocked).
+   It needs decision D1 (where the store lives in CI) only later, for BARC-087; local use can proceed now.
    **[BARC-013](docs/roadmap/tasks/BARC-013.md) — central policy file** is the other high-value M1 task; with
    BARC-011 done it unblocks the effective-policy merge (BARC-014).
-4. In parallel (off the critical path): BARC-041 (usage/cost model), BARC-028 (telemetry conventions).
+4. In parallel (off the critical path): BARC-041 (usage/cost model), BARC-028 (telemetry conventions), BARC-026 (snapshot identity, now unblocked).
