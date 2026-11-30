@@ -341,7 +341,7 @@ Codes are stable: they are never reused or renumbered. New codes may be added in
 ## Central policy file
 
 > **Status:** Implemented ([BARC-013](../roadmap/tasks/BARC-013.md)): loading and validation (`barc policy validate`).
-> Combining it with repository configuration is planned ([BARC-014](../roadmap/tasks/BARC-014.md)).
+> Combining it with repository configuration is implemented as a library API ([BARC-014](../roadmap/tasks/BARC-014.md)).
 
 The operator's policy is passed with `--policy <path>` or `BARC_POLICY_FILE` and is never read from the analyzed
 repository. Without either, the built-in conservative policy applies. Example:
@@ -382,8 +382,22 @@ repository. Without either, the built-in conservative policy applies. Example:
 | `POL0110` | Automatic authorization above `medium`. |
 | `POL0111` | Invalid file reference. |
 
-The effective policy ([BARC-014](../roadmap/tasks/BARC-014.md)) will be built-in invariants ∩ central policy ∩
-repository configuration: minimum of limits, intersection of allowlists, AND of permissions.
+Combining with repository configuration ([BARC-014](../roadmap/tasks/BARC-014.md)) narrows requests with warnings, and only
+currency mismatches are errors:
+
+| Code | Severity | Meaning |
+|---|---|---|
+| `POL1001` | warning | Provider (or a model selection's provider) not allowed by central policy; not used. |
+| `POL1002` | warning | Provider declared with a different kind or billing than central policy; not used. |
+| `POL1003` | warning | Explicit model not in the central allowlist; the tier is used instead. |
+| `POL1004` | warning | Execution or pull requests requested but not allowed. |
+| `POL1005` | warning | Automatic authorization lowered. |
+| `POL1006` | warning | A budget limit lowered by central policy or an override. |
+| `POL1007` | warning | A command requests network, but central policy allows no hosts. |
+| `POL1100` | error | Repository and central budgets use different currencies. |
+
+The effective policy is built-in invariants ∩ central policy ∩ repository configuration. The normative per-key rules
+are in [configuration architecture](../architecture/configuration.md#1-three-layers-each-can-only-restrict).
 `barc config explain` ([BARC-015](../roadmap/tasks/BARC-015.md)) will show each effective value and the layer that
 determined it. Configuration will be read from the default branch at the analyzed commit, never from a pull request
 branch ([ADR-0006](../decisions/0006-central-policy-precedence.md)).

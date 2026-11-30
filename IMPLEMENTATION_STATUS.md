@@ -22,6 +22,7 @@
 | [BARC-041](docs/roadmap/tasks/BARC-041.md) | Usage and cost model: `TokenUsage` (nullable, non-overlapping components), `UsageDimension`, `CostRecord` (kind invariants), `CostSummary` (never mixes kinds or currencies) | Unit tests per invariant; API test that no cross-kind total exists |
 | [BARC-043](docs/roadmap/tasks/BARC-043.md) | Append-only budget ledger: reserve/commit/release, overrun blocking, expired leases count as spent, operator-only initialize/release-expired/acknowledge/adjust, idempotent operations, in-memory and SQLite storage | Shared contract suite on both storages; 100 concurrent reservations vs. room for 10 → exactly 10; reopen; lost store; append-only triggers |
 | [BARC-013](docs/roadmap/tasks/BARC-013.md) | Central operator policy: `barc-policy.yaml` schema v1, explicit source only (`--policy`, `BARC_POLICY_FILE`), built-in conservative default, rejection inside the repository (symlinks resolved), credential references by env name only, narrowing-only overrides, canonical content hash; `barc policy validate`; shared `StrictYaml` reader | Policy loader, precedence, no-implicit-lookup, symlink, hash and CLI tests; example ↔ JSON Schema conformance |
+| [BARC-014](docs/roadmap/tasks/BARC-014.md) | Effective policy = built-in ∩ central ∩ repository with per-value provenance, narrowing warnings (`POL1xxx`), currency-mismatch error, per-repository overrides matched on a controller-supplied identity; JSON rendering | Table tests per dimension; 1,000-combination property test; golden snapshot of the examples |
 | [BARC-008](docs/roadmap/tasks/BARC-008.md) | Consistency tests: task front matter, sections, dependency graph, index, roadmap rows, links, status lines | 10 repository tests |
 
 **Build and test results (Linux x64, .NET SDK 11.0.100, 2026-11-30):** `dotnet build Barc.slnx -c Release` —
@@ -33,8 +34,9 @@ Configuration 105, CLI 9, Repository 10); `dotnet format --verify-no-changes` cl
 
 - Validate `.barc/config.yaml` (schema v1) with stable diagnostics, line/column locations and JSON output.
 - Validate the central operator policy (`barc policy validate`, `--policy`, `BARC_POLICY_FILE`); without one, the
-  built-in conservative policy applies. Nothing consumes the policy yet: combining it with repository
-  configuration is BARC-014.
+  built-in conservative policy applies.
+- Compute the effective policy for a repository with provenance (library API; no command shows it until
+  `barc config explain`, BARC-015, and nothing enforces it until execution and budgets are wired).
 - Account for spending in an append-only, fail-closed budget ledger (library API; not yet connected to provider
   calls, which arrive with the metered gateway, BARC-056).
 - Persist findings, tasks (as replayable event rows) and key/values in SQLite with transactions and optimistic
@@ -67,7 +69,7 @@ Configuration 105, CLI 9, Repository 10); `dotnet format --verify-no-changes` cl
 
 ## 4. Outstanding tasks
 
-- **Total:** 114 tasks — 15 `done`, 99 `planned`. Machine-readable: [docs/roadmap/tasks.json](docs/roadmap/tasks.json).
+- **Total:** 114 tasks — 16 `done`, 98 `planned`. Machine-readable: [docs/roadmap/tasks.json](docs/roadmap/tasks.json).
 - **M0 remaining:** [BARC-009](docs/roadmap/tasks/BARC-009.md) (repository
   protections — needs a maintainer with admin rights), [BARC-010](docs/roadmap/tasks/BARC-010.md) (code of conduct —
   needs an enforcement contact).
@@ -107,7 +109,8 @@ Configuration 105, CLI 9, Repository 10); `dotnet format --verify-no-changes` cl
 
 1. Complete BARC-009: protect `main` and require the three CI jobs (CI is green on all of them).
 2. Maintainers review ADRs 0001–0017 and decide D1 and D2.
-3. Next on the critical path: **[BARC-014](docs/roadmap/tasks/BARC-014.md) — effective policy computation** (now
-   unblocked), then **[BARC-044](docs/roadmap/tasks/BARC-044.md) — hierarchical budget scopes**. Decision D1 (where the
-   store lives in CI) is still needed before BARC-087.
+3. Next on the critical path: **[BARC-044](docs/roadmap/tasks/BARC-044.md) — hierarchical budget scopes and period
+   accounting** (now unblocked: ledger and effective money limits both exist). Small and useful in parallel:
+   **[BARC-015](docs/roadmap/tasks/BARC-015.md) — `barc config explain`**, which renders the effective policy. Decision
+   D1 (where the store lives in CI) is still needed before BARC-087.
 4. In parallel (off the critical path): BARC-023 (audit log) and BARC-024 (run identity), both now unblocked, and BARC-026 (snapshot identity).

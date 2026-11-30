@@ -370,7 +370,7 @@
       "title": "Effective policy computation: restrictive merge of central policy and repository configuration",
       "milestone": "M1",
       "priority": "critical",
-      "status": "planned",
+      "status": "done",
       "dependencies": [
         "BARC-011",
         "BARC-013"

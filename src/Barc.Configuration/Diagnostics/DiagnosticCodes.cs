@@ -131,4 +131,28 @@ public static class DiagnosticCodes
 
     /// <summary>A file reference (e.g. <c>price_table</c>) is invalid.</summary>
     public const string PolicyInvalidPath = "POL0111";
+
+    /// <summary>The repository requested a provider the central policy does not allow; it is not usable.</summary>
+    public const string ProviderNarrowed = "POL1001";
+
+    /// <summary>The repository describes a provider differently (kind or billing) than the central policy; it is not usable.</summary>
+    public const string ProviderMismatch = "POL1002";
+
+    /// <summary>The repository named a model the central policy does not allow; the explicit model is ignored.</summary>
+    public const string ModelNarrowed = "POL1003";
+
+    /// <summary>The repository enabled a capability (execution, pull requests) the central policy does not allow.</summary>
+    public const string CapabilityNarrowed = "POL1004";
+
+    /// <summary>The repository's automatic authorization level was lowered by central policy or a built-in ceiling.</summary>
+    public const string AutonomyNarrowed = "POL1005";
+
+    /// <summary>A repository budget limit was lowered by central policy.</summary>
+    public const string BudgetNarrowed = "POL1006";
+
+    /// <summary>A command requested network access but the central policy allows no hosts.</summary>
+    public const string NetworkNarrowed = "POL1007";
+
+    /// <summary>Repository and central budgets use different currencies; currencies are never converted.</summary>
+    public const string CurrencyMismatch = "POL1100";
 }

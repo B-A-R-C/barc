@@ -1,0 +1,257 @@
+{
+  "schema_version": 1,
+  "repository": "example-org/fast-collections",
+  "central_policy_hash": "sha256:a126d311b09de8da5be7c927e631a8bddee3b1284475593b270a8db1ffd65bc6",
+  "discovery": {
+    "value": true,
+    "source": "Repository:capabilities.discovery"
+  },
+  "execution": {
+    "value": true,
+    "source": "Repository:capabilities.execution"
+  },
+  "pull_requests": {
+    "value": true,
+    "source": "Repository:capabilities.pull_requests"
+  },
+  "automatic_merge": {
+    "value": false,
+    "source": "BuiltIn:no automatic merge (ADR-0012)"
+  },
+  "auto_authorize_max": {
+    "value": "low",
+    "source": "Central:autonomy.max_auto_authorize"
+  },
+  "required_approvals": {
+    "value": 1,
+    "source": "Repository:review.required_approvals"
+  },
+  "review_integrations": {
+    "value": [
+      "github"
+    ],
+    "source": "Repository:review.integrations"
+  },
+  "providers": [
+    {
+      "id": "anthropic",
+      "kind": "direct-api",
+      "billing": "api-usage",
+      "credential_env": "ANTHROPIC_API_KEY",
+      "models": [
+        {
+          "id": "example-anthropic-model-small",
+          "tiers": [
+            "economy"
+          ]
+        },
+        {
+          "id": "example-anthropic-model-large",
+          "tiers": [
+            "standard",
+            "frontier"
+          ]
+        }
+      ]
+    }
+  ],
+  "models": {
+    "default": {
+      "provider": "anthropic",
+      "tier": "standard",
+      "model": null,
+      "reasoning_effort": "medium"
+    },
+    "discovery": {
+      "provider": null,
+      "tier": "economy",
+      "model": null,
+      "reasoning_effort": "low"
+    },
+    "implementation": {
+      "provider": "anthropic",
+      "tier": "frontier",
+      "model": null,
+      "reasoning_effort": "high"
+    }
+  },
+  "budget": {
+    "currency": {
+      "value": "USD",
+      "source": "Central:budget.currency"
+    },
+    "per_task": {
+      "value": "2",
+      "source": "Repository:budget.limits.per_task"
+    },
+    "per_run": {
+      "value": "8",
+      "source": "Repository:budget.limits.per_run"
+    },
+    "daily": {
+      "value": "10",
+      "source": "Repository:budget.limits.daily"
+    },
+    "monthly": {
+      "value": "120",
+      "source": "Repository:budget.limits.monthly"
+    },
+    "tokens_per_task": {
+      "value": 1500000,
+      "source": "Repository:budget.tokens.per_task"
+    },
+    "tokens_per_run": {
+      "value": 6000000,
+      "source": "Repository:budget.tokens.per_run"
+    },
+    "task_timeout": {
+      "value": "00:30:00",
+      "source": "Repository:budget.execution.task_timeout"
+    },
+    "run_timeout": {
+      "value": "02:00:00",
+      "source": "Repository:budget.execution.run_timeout"
+    },
+    "max_concurrent_tasks": {
+      "value": 1,
+      "source": "Repository:budget.execution.max_concurrent_tasks"
+    },
+    "reserve_fraction": {
+      "value": "0.25",
+      "source": "Repository:budget.reserve_fraction"
+    }
+  },
+  "paths": {
+    "analysis_include": [
+      "src/**",
+      "tests/**",
+      "docs/**",
+      "*.md"
+    ],
+    "analysis_exclude": [
+      "**/obj/**",
+      "**/bin/**",
+      "benchmarks/results/**"
+    ],
+    "writable_allowed": [
+      "src/**",
+      "tests/**",
+      "docs/**"
+    ],
+    "writable_forbidden": [
+      "**/*.snk",
+      "**/packages.lock.json"
+    ],
+    "protected": [
+      ".barc/**",
+      ".github/**",
+      "**/.git/**",
+      ".gitmodules",
+      "**/.gitattributes"
+    ]
+  },
+  "risk_rules": [
+    {
+      "paths": [
+        "src/**/Serialization/**",
+        "src/**/PublicAPI*.txt"
+      ],
+      "minimum": "high",
+      "source": "Repository:risk.rules[0]"
+    }
+  ],
+  "allowed_hosts": {
+    "value": [
+      "api.nuget.org",
+      "registry.npmjs.org"
+    ],
+    "source": "Central:network.allowed_hosts"
+  },
+  "commands": {
+    "benchmarks": {
+      "run": [
+        "dotnet",
+        "run",
+        "--project",
+        "benchmarks/Benchmarks.csproj",
+        "-c",
+        "Release",
+        "--",
+        "--filter",
+        "*"
+      ],
+      "timeout": "00:45:00",
+      "network": {
+        "value": false,
+        "source": "Repository:commands.benchmarks.network"
+      }
+    },
+    "build": {
+      "run": [
+        "dotnet",
+        "build",
+        "--configuration",
+        "Release"
+      ],
+      "timeout": "00:15:00",
+      "network": {
+        "value": false,
+        "source": "Repository:commands.build.network"
+      }
+    },
+    "format": {
+      "run": [
+        "dotnet",
+        "format",
+        "--verify-no-changes"
+      ],
+      "timeout": "00:05:00",
+      "network": {
+        "value": false,
+        "source": "Repository:commands.format.network"
+      }
+    },
+    "test": {
+      "run": [
+        "dotnet",
+        "test",
+        "--configuration",
+        "Release",
+        "--no-build"
+      ],
+      "timeout": "00:20:00",
+      "network": {
+        "value": false,
+        "source": "Repository:commands.test.network"
+      }
+    }
+  },
+  "validation_required": [
+    "build",
+    "test",
+    "format"
+  ],
+  "validation_optional": [
+    "benchmarks"
+  ],
+  "discovery_categories": [
+    "performance",
+    "duplication",
+    "testing",
+    "simplification",
+    "documentation",
+    "maintainability"
+  ],
+  "max_findings_per_run": {
+    "value": 30,
+    "source": "Repository:discovery.max_findings_per_run"
+  },
+  "min_confidence": {
+    "value": "medium",
+    "source": "Repository:discovery.min_confidence"
+  },
+  "max_open_pull_requests": {
+    "value": 2,
+    "source": "Repository:pull_requests.max_open"
+  }
+}

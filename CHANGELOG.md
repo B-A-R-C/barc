@@ -11,6 +11,10 @@ Bootstrap of the project foundation (milestone M0). Version `0.1.0-alpha.0`; no 
 
 ### Added
 
+- Effective policy (BARC-014): `EffectivePolicyResolver` combines built-in invariants, central policy (with matching
+  per-repository overrides) and repository configuration into an `EffectivePolicy` whose every value records the
+  deciding layer and key; narrowing produces `POL1xxx` warnings, currency mismatches are errors; `EffectivePolicyJson`
+  renders it deterministically.
 - Central operator policy (BARC-013): `barc-policy.yaml` schema v1 (`schemas/barc-policy.v1.schema.json`), loaded
   only from the global `--policy` option or `BARC_POLICY_FILE` and rejected inside the analyzed repository;
   built-in conservative policy otherwise; credential references by environment variable name only;

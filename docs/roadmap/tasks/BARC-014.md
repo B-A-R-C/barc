@@ -3,7 +3,7 @@ id: BARC-014
 title: "Effective policy computation: restrictive merge of central policy and repository configuration"
 milestone: M1
 priority: critical
-status: planned
+status: done
 dependencies: [BARC-011, BARC-013]
 optional_dependencies: []
 complexity: medium
@@ -62,13 +62,13 @@ property: for any inputs, the effective value is never more permissive than any 
 
 ## Acceptance criteria
 
-- [ ] For every dimension in requirement 2, a test shows repository configuration cannot widen central policy
+- [x] For every dimension in requirement 2, a test shows repository configuration cannot widen central policy
       and central policy cannot widen built-in invariants.
-- [ ] Money limits absent in all layers resolve to zero (no spend).
-- [ ] Protected paths are never writable in the effective policy, regardless of inputs.
-- [ ] Every effective value has provenance pointing to the deciding layer and key path.
-- [ ] Currency mismatch produces an error; narrowing produces warnings.
-- [ ] The resolver performs no I/O (enforced by taking only in-memory models).
+- [x] Money limits absent in all layers resolve to zero (no spend).
+- [x] Protected paths are never writable in the effective policy, regardless of inputs.
+- [x] Every effective value has provenance pointing to the deciding layer and key path.
+- [x] Currency mismatch produces an error; narrowing produces warnings.
+- [x] The resolver performs no I/O (enforced by taking only in-memory models).
 
 ## Required tests
 
@@ -76,6 +76,24 @@ property: for any inputs, the effective value is never more permissive than any 
   monotonic narrowing.
 - Per-repository override matching tests.
 - Golden test: `examples/dotnet-library` + `examples/policy` → expected effective policy snapshot.
+
+## Implementation notes
+
+- **Repository identity is a separate, trusted input** (`RepositoryPath` `owner/name` from the controller). The
+  untrusted `repository.name` key is ignored, so a repository cannot pose as another name to escape an override.
+- **Dimensions without a central key in schema v1** (forbidden paths, tokens, timeouts, concurrency, review
+  integrations) take the repository value, bounded by built-in invariants, with `Repository` provenance. Future
+  central keys combine by the same `Min`/`And` functions. "Intersection" for review integrations and "central
+  forbidden paths" therefore currently have only one layer.
+- **Ties name the most authoritative layer.** Pull-request provenance carries execution's real cause: a test caught
+  it pointing at the repository when central policy had forbidden execution.
+- **Currency.** A repository without money limits adopts the central currency; a mismatch is an error only when
+  the repository actually sets limits, since the `USD` default cannot be told apart from a deliberate choice.
+- **Provider mismatch** (same id, different kind or billing) makes the provider unusable (`POL1002`) instead of
+  silently adopting the central definition, so the repository's assumptions about billing are never violated.
+- **`EffectivePolicyJson`** renders the policy with provenance for the golden test and for BARC-015.
+- **Property test:** 1,000 generated YAML layer pairs go through the real loaders; execution, pull requests,
+  autonomy, all four money limits, override application and write permission are checked for narrowing.
 
 ## Security considerations
 
