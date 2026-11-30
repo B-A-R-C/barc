@@ -1,0 +1,45 @@
+<Project>
+  <!--
+    Shared build settings for every project in the repository.
+    Rationale for each setting is documented in docs/development/coding-conventions.md
+    and ADR-0003 / ADR-0004.
+  -->
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+    <LangVersion>latest</LangVersion>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+
+    <!-- Quality gates: warnings are errors, analyzers run during build. -->
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <AnalysisLevel>latest-recommended</AnalysisLevel>
+    <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+
+    <!-- Reproducibility and supply-chain hygiene. -->
+    <Deterministic>true</Deterministic>
+    <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
+    <RestoreLockedMode Condition="'$(CI)' == 'true'">true</RestoreLockedMode>
+    <ContinuousIntegrationBuild Condition="'$(CI)' == 'true'">true</ContinuousIntegrationBuild>
+
+    <!-- Invariant globalization keeps behavior identical across Windows, Linux and macOS. -->
+    <InvariantGlobalization>true</InvariantGlobalization>
+
+    <!-- Product metadata. The version is the single source of truth for `barc version`. -->
+    <VersionPrefix>0.1.0</VersionPrefix>
+    <VersionSuffix>alpha.0</VersionSuffix>
+    <Product>BARC — Broad Autonomous Repository Care</Product>
+    <Authors>BARC contributors</Authors>
+    <Copyright>Copyright (c) BARC contributors</Copyright>
+    <PackageLicenseExpression>Apache-2.0</PackageLicenseExpression>
+    <RepositoryUrl>https://github.com/B-A-R-C/barc</RepositoryUrl>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <PropertyGroup Condition="$(MSBuildProjectName.EndsWith('.Tests'))">
+    <IsTestProject>true</IsTestProject>
+    <!-- Documentation files stay enabled (required for IDE0005 at build time) but tests need no XML docs.
+         CA1707: xUnit test method names use underscores for readability. -->
+    <NoWarn>$(NoWarn);CS1591;CA1707</NoWarn>
+  </PropertyGroup>
+</Project>

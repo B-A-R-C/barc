@@ -1,0 +1,230 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/B-A-R-C/barc/schemas/barc-config.v1.schema.json",
+  "title": "BARC repository configuration, schema version 1",
+  "description": "Schema for .barc/config.yaml. Structural rules only: semantic rules (budget consistency, references between sections, protected paths, policy ceilings) are enforced by `barc config validate`. See docs/operations/configuration-reference.md.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version"],
+  "$defs": {
+    "identifier": { "type": "string", "pattern": "^[a-z][a-z0-9]*(-[a-z0-9]+)*$", "maxLength": 64 },
+    "duration": { "type": "string", "pattern": "^[0-9]{1,9}(s|m|h|d)$", "description": "A positive integer followed by s, m, h or d, at most 366d." },
+    "pathPattern": { "type": "string", "minLength": 1, "maxLength": 512, "description": "Repository-relative glob using forward slashes. No leading '/', no '.' or '..' segments." },
+    "pathPatterns": { "type": "array", "items": { "$ref": "#/$defs/pathPattern" } },
+    "amount": { "type": "number", "minimum": 0 },
+    "risk": { "enum": ["low", "medium", "high", "critical"] },
+    "modelSelection": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "provider": { "$ref": "#/$defs/identifier" },
+        "tier": { "enum": ["economy", "standard", "frontier"] },
+        "model": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^\\S+$" },
+        "reasoning_effort": { "enum": ["low", "medium", "high"] }
+      }
+    },
+    "command": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["run"],
+      "properties": {
+        "run": { "type": "array", "minItems": 1, "items": { "type": "string", "minLength": 1 }, "description": "Executable followed by its arguments. Shell strings are not supported." },
+        "timeout": { "$ref": "#/$defs/duration" },
+        "working_directory": { "$ref": "#/$defs/pathPattern" },
+        "network": { "type": "boolean", "default": false }
+      }
+    }
+  },
+  "properties": {
+    "schema_version": { "const": 1 },
+    "repository": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "name": { "type": "string" },
+        "default_branch": { "type": "string", "default": "main" },
+        "include": { "$ref": "#/$defs/pathPatterns" },
+        "exclude": { "$ref": "#/$defs/pathPatterns" }
+      }
+    },
+    "capabilities": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "discovery": { "type": "boolean", "default": true },
+        "execution": { "type": "boolean", "default": false },
+        "pull_requests": { "type": "boolean", "default": false }
+      }
+    },
+    "discovery": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "categories": { "type": "array", "items": { "$ref": "#/$defs/identifier" } },
+        "max_findings_per_run": { "type": "integer", "minimum": 1, "maximum": 500, "default": 25 },
+        "min_confidence": { "enum": ["low", "medium", "high"], "default": "medium" },
+        "rejection_cooldown": { "$ref": "#/$defs/duration" }
+      }
+    },
+    "triggers": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "manual": { "type": "boolean", "default": true },
+        "schedule": { "type": "boolean", "default": false },
+        "events": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["event", "action"],
+            "properties": {
+              "event": { "enum": ["ci-failure", "dependency-update", "security-advisory", "issue-labeled"] },
+              "action": { "enum": ["investigate", "propose-fix", "discover"] }
+            }
+          }
+        }
+      }
+    },
+    "providers": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "kind", "billing"],
+        "properties": {
+          "id": { "$ref": "#/$defs/identifier" },
+          "kind": { "enum": ["direct-api", "agent-sdk", "coding-cli", "hosted-agent"] },
+          "enabled": { "type": "boolean", "default": true },
+          "billing": { "enum": ["api-usage", "subscription", "enterprise-contract", "self-hosted"] }
+        }
+      }
+    },
+    "models": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "default": { "$ref": "#/$defs/modelSelection" },
+        "activities": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "discovery": { "$ref": "#/$defs/modelSelection" },
+            "planning": { "$ref": "#/$defs/modelSelection" },
+            "implementation": { "$ref": "#/$defs/modelSelection" },
+            "review": { "$ref": "#/$defs/modelSelection" }
+          }
+        }
+      }
+    },
+    "budget": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "currency": { "type": "string", "pattern": "^[A-Z]{3}$", "default": "USD" },
+        "limits": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "per_task": { "$ref": "#/$defs/amount" },
+            "per_run": { "$ref": "#/$defs/amount" },
+            "daily": { "$ref": "#/$defs/amount" },
+            "monthly": { "$ref": "#/$defs/amount" }
+          }
+        },
+        "tokens": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "per_task": { "type": "integer", "minimum": 1 },
+            "per_run": { "type": "integer", "minimum": 1 }
+          }
+        },
+        "execution": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "task_timeout": { "$ref": "#/$defs/duration" },
+            "run_timeout": { "$ref": "#/$defs/duration" },
+            "max_concurrent_tasks": { "type": "integer", "minimum": 1, "maximum": 16, "default": 1 }
+          }
+        },
+        "reserve_fraction": { "type": "number", "minimum": 0, "maximum": 0.9, "default": 0 }
+      }
+    },
+    "risk": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "auto_authorize_max": { "enum": ["none", "low", "medium"], "default": "none" },
+        "rules": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["paths", "minimum"],
+            "properties": {
+              "paths": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/pathPattern" } },
+              "minimum": { "$ref": "#/$defs/risk" }
+            }
+          }
+        }
+      }
+    },
+    "paths": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "allowed": { "$ref": "#/$defs/pathPatterns" },
+        "forbidden": { "$ref": "#/$defs/pathPatterns" }
+      }
+    },
+    "commands": {
+      "type": "object",
+      "propertyNames": { "$ref": "#/$defs/identifier" },
+      "additionalProperties": { "$ref": "#/$defs/command" }
+    },
+    "validation": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "required": { "type": "array", "items": { "$ref": "#/$defs/identifier" } },
+        "optional": { "type": "array", "items": { "$ref": "#/$defs/identifier" } }
+      }
+    },
+    "pull_requests": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "draft": { "type": "boolean", "default": true },
+        "branch_prefix": { "type": "string", "pattern": "/$", "default": "barc/" },
+        "labels": { "type": "array", "items": { "type": "string", "minLength": 1, "maxLength": 50 } },
+        "max_open": { "type": "integer", "minimum": 1, "maximum": 20, "default": 3 }
+      }
+    },
+    "review": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "required_approvals": { "type": "integer", "minimum": 1, "maximum": 10, "default": 1 },
+        "integrations": { "type": "array", "items": { "enum": ["github", "hairs", "webhook"] } }
+      }
+    },
+    "retry": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "max_attempts": { "type": "integer", "minimum": 1, "maximum": 5, "default": 2 },
+        "backoff": { "$ref": "#/$defs/duration" }
+      }
+    },
+    "logging": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "level": { "enum": ["trace", "debug", "information", "warning", "error"], "default": "information" },
+        "retention": { "$ref": "#/$defs/duration" }
+      }
+    }
+  }
+}

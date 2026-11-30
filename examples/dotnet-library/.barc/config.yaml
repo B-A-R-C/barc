@@ -1,0 +1,96 @@
+# A .NET library that lets BARC propose low-risk improvements as draft pull requests.
+schema_version: 1
+
+repository:
+  name: example-org/fast-collections
+  default_branch: main
+  include: ["src/**", "tests/**", "docs/**", "*.md"]
+  exclude: ["**/obj/**", "**/bin/**", "benchmarks/results/**"]
+
+capabilities:
+  discovery: true
+  execution: true
+  pull_requests: true
+
+discovery:
+  categories: [performance, duplication, testing, simplification, documentation, maintainability]
+  max_findings_per_run: 30
+
+triggers:
+  manual: true
+  schedule: true            # the cron itself lives in the GitHub Actions workflow
+  events:
+    - { event: ci-failure, action: investigate }
+
+providers:
+  - id: anthropic
+    kind: direct-api
+    billing: api-usage
+  - id: openai
+    kind: direct-api
+    billing: api-usage
+    enabled: false          # permitted later; not used today
+
+models:
+  default: { provider: anthropic, tier: standard, reasoning_effort: medium }
+  activities:
+    discovery: { tier: economy, reasoning_effort: low }
+    implementation: { provider: anthropic, tier: frontier, reasoning_effort: high }
+
+budget:
+  currency: USD
+  limits:
+    per_task: 2.00
+    per_run: 8.00
+    daily: 10.00
+    monthly: 120.00
+  tokens:
+    per_task: 1500000
+    per_run: 6000000
+  execution:
+    task_timeout: 30m
+    run_timeout: 2h
+    max_concurrent_tasks: 1
+  reserve_fraction: 0.25    # keep a quarter of each period's budget for reactive work (e.g. CI failures)
+
+risk:
+  auto_authorize_max: low   # policy may authorize low-risk plans; everything else needs a maintainer
+  rules:
+    - paths: ["src/**/Serialization/**", "src/**/PublicAPI*.txt"]
+      minimum: high
+
+paths:
+  allowed: ["src/**", "tests/**", "docs/**"]
+  forbidden: ["**/*.snk", "**/packages.lock.json"]
+
+commands:
+  build:
+    run: [dotnet, build, --configuration, Release]
+    timeout: 15m
+  test:
+    run: [dotnet, test, --configuration, Release, --no-build]
+    timeout: 20m
+  format:
+    run: [dotnet, format, --verify-no-changes]
+    timeout: 5m
+  benchmarks:
+    run: [dotnet, run, --project, benchmarks/Benchmarks.csproj, -c, Release, --, --filter, "*"]
+    timeout: 45m
+
+validation:
+  required: [build, test, format]
+  optional: [benchmarks]
+
+pull_requests:
+  draft: true
+  branch_prefix: barc/
+  labels: [barc, automated]
+  max_open: 2
+
+review:
+  required_approvals: 1
+  integrations: [github]
+
+retry:
+  max_attempts: 2
+  backoff: 30m

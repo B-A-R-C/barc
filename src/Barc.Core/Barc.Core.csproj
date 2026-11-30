@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    Barc.Core: provider- and platform-independent domain model and ports.
+    Rule: this project has NO third-party package references (ADR-0003).
+  -->
+  <PropertyGroup>
+    <RootNamespace>Barc.Core</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="Barc.Core.Tests" />
+  </ItemGroup>
+</Project>

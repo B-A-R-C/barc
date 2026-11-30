@@ -1,0 +1,46 @@
+# Discovery-only profile: BARC may analyze the repository with an AI model and report findings,
+# but can never modify code (execution and pull_requests stay disabled).
+schema_version: 1
+
+repository:
+  name: example-org/payments-gateway
+  default_branch: main
+  exclude:
+    - "third_party/**"
+    - "**/*.min.js"
+
+capabilities:
+  discovery: true
+
+discovery:
+  categories: [correctness, security, testing, documentation]
+  max_findings_per_run: 20
+  min_confidence: medium
+  rejection_cooldown: 180d
+
+providers:
+  - id: anthropic
+    kind: direct-api
+    billing: api-usage
+
+models:
+  # Tiers are mapped to concrete models by the operator's central policy, so this file never names models.
+  default: { provider: anthropic, tier: standard, reasoning_effort: medium }
+
+budget:
+  currency: USD
+  limits:
+    per_task: 0.50
+    per_run: 3.00
+    daily: 3.00
+    monthly: 30.00
+  tokens:
+    per_task: 400000
+    per_run: 2000000
+  execution:
+    task_timeout: 15m
+    run_timeout: 1h
+
+logging:
+  level: information
+  retention: 30d
