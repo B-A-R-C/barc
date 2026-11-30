@@ -19,6 +19,6 @@
   <ItemGroup Label="Test-only dependencies">
     <PackageVersion Include="xunit.v3" Version="4.0.3" />
     <!-- Validates example files against the published JSON Schemas (test-only). -->
-    <PackageVersion Include="JsonSchema.Net" Version="9.7.0" />
+    <PackageVersion Include="JsonSchema.Net" Version="9.7.1" />
   </ItemGroup>
 </Project>
