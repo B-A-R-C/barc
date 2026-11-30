@@ -3,7 +3,7 @@ id: BARC-044
 title: "Hierarchical budget scopes and period accounting"
 milestone: M4
 priority: critical
-status: planned
+status: done
 dependencies: [BARC-043, BARC-014]
 optional_dependencies: []
 complexity: medium
@@ -61,11 +61,11 @@ separate ledger table with identical semantics.
 
 ## Acceptance criteria
 
-- [ ] A call at `2026-12-31T23:59:59Z` and one at `2027-01-01T00:00:00Z` fall into different day and month scopes.
-- [ ] Effective limit equals the minimum of the two layers in every combination (table-driven test).
-- [ ] With an enabled provider and no per-run limit configured anywhere, a reservation is denied (fail closed).
-- [ ] Proactive work is denied once usage exceeds `limit × (1 − reserve_fraction)`; reactive work still succeeds.
-- [ ] Token-limit exhaustion denies a reservation independently of money limits.
+- [x] A call at `2026-12-31T23:59:59Z` and one at `2027-01-01T00:00:00Z` fall into different day and month scopes.
+- [x] Effective limit equals the minimum of the two layers in every combination (table-driven test).
+- [x] With an enabled provider and no per-run limit configured anywhere, a reservation is denied (fail closed).
+- [x] Proactive work is denied once usage exceeds `limit × (1 − reserve_fraction)`; reactive work still succeeds.
+- [x] Token-limit exhaustion denies a reservation independently of money limits.
 
 ## Required tests
 
@@ -73,6 +73,22 @@ separate ledger table with identical semantics.
 - UTC boundary tests, including leap day and month length.
 - Reserve fraction proactive/reactive split.
 - Organization scope present only when central policy defines it.
+
+## Implementation notes
+
+- **Layering.** `BudgetPlanner` and `BudgetGate` live in `Barc.Core.Budget` and take a Core `BudgetLimits` record;
+  `EffectivePolicy.ToBudgetLimits()` in `Barc.Configuration` bridges from the effective policy (BARC-014), because
+  Core may not reference Configuration. The minimum-of-layers rule and "unset everywhere = 0" are therefore
+  BARC-014's, tested again here end to end.
+- **Scope kinds: task, run, day, month.** Requirement 1 also listed provider, repository and organization. Schema v1
+  has no provider-level or organization-wide limit keys; central `budget.limits` are per-repository caps. Rather than
+  add kinds nothing can configure, day and month scopes are keyed per repository
+  (`repository:<owner/name>/day:…`), which is the repository scope. Provider and organization scopes are a follow-up
+  that needs new policy keys first.
+- **Tokens without changing the ledger.** Token scopes use the same ledger engine with the unit `XTK`; units are
+  never mixed or converted. `BudgetGate` releases the money reservation if tokens are denied.
+- **Rounding.** The proactive share of day and month limits is rounded down, so the reserve is never undercut.
+- `IBudgetLedger` needed no change: `ReservationRequest` already carries a list of scopes with limits.
 
 ## Security considerations
 

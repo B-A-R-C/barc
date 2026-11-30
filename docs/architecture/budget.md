@@ -143,30 +143,51 @@ for the rest of the run ([BARC-056](../roadmap/tasks/BARC-056.md)).
 
 ## Scopes and periods
 
-[BARC-044](../roadmap/tasks/BARC-044.md). Each reservation applies to every scope that contains the action:
+> **Status:** Implemented ([BARC-044](../roadmap/tasks/BARC-044.md)): `BudgetPlanner` derives the scopes and
+> limits of a call, and `BudgetGate` reserves money and tokens against them. Provider and organization scopes are
+> planned; they need policy keys that schema v1 does not have.
+
+Every provider call reserves its worst case in **every** scope that contains it. The ledger accepts the
+reservation only if all of them have room:
 
 ```mermaid
 flowchart TD
-  ORG[organization / month<br/>central policy] --> REPO[repository / month]
-  REPO --> DAY[repository / UTC day]
-  DAY --> RUN[run]
-  RUN --> TASK[task]
-  ORG --> PROV[provider / month<br/>central policy]
+  MONTH["repository / UTC month<br/>limits.monthly"] --> DAY["repository / UTC day<br/>limits.daily"]
+  DAY --> RUN["run<br/>limits.per_run"]
+  RUN --> TASK["task<br/>limits.per_task"]
+  RUN -.-> TRUN["tokens / run<br/>tokens.per_run"]
+  TASK -.-> TTASK["tokens / task<br/>tokens.per_task"]
 ```
 
-- Periods are UTC calendar days and months. A reservation is attributed to the period in which it was made.
-- Repository limits come from `.barc/config.yaml`; organization and provider limits from central policy. The
-  effective limit for any scope is the minimum of all layers ([configuration.md](configuration.md)).
-- Token limits (`budget.tokens`) and wall-clock limits (`budget.execution`) are enforced alongside money by the
-  execution governor ([BARC-046](../roadmap/tasks/BARC-046.md)); exceeding any one stops the action.
-- Concurrency (`max_concurrent_tasks`) bounds simultaneous reservations as well as simultaneous executions.
+| Scope | Key | Limit |
+|---|---|---|
+| Task | `task:<task id>` | effective `per_task` |
+| Run | `run:<run id>` | effective `per_run` |
+| Day | `repository:<owner/name>/day:<yyyy-MM-dd>` | effective `daily`, reduced for proactive work |
+| Month | `repository:<owner/name>/month:<yyyy-MM>` | effective `monthly`, reduced for proactive work |
+| Tokens per task / run | `tokens/task:<id>`, `tokens/run:<id>` | `tokens.per_task`, `tokens.per_run` (only if set) |
+
+- **Effective limits** come from the effective policy ([BARC-014](../roadmap/tasks/BARC-014.md)): the minimum of
+  central policy, matching per-repository overrides and repository configuration. A money limit that **no layer
+  sets is zero**, so an enabled provider without, say, a `per_run` limit anywhere cannot spend at all.
+- **Periods are UTC.** A day is `[00:00, 24:00)` UTC and a month is the UTC calendar month; local time zones are
+  never used, so daylight-saving changes cannot create a double or missing budget. A call belongs to the period in
+  which its reservation is made.
+- **Day and month keys include the repository identity**, so repositories that share one state store never share a
+  daily or monthly budget. Central `budget.limits` are per-repository caps in schema v1. An organization-wide total
+  would need its own policy key and an `organization/…` scope (follow-up).
+- **Tokens** are enforced through the same ledger in the unit `XTK`, which is never mixed with or converted to
+  money. `BudgetGate` reserves money first, then tokens; if tokens are denied, the money reservation is released,
+  so a denied call holds nothing. Denials name the exact scope and the remaining amount.
+- Wall-clock and concurrency limits (`budget.execution`) are enforced by the execution governor
+  ([BARC-046](../roadmap/tasks/BARC-046.md)).
 
 ### Reserve fraction
 
 `reserve_fraction` holds back part of each period's repository budget for **reactive** work (CI failures,
-security advisories). Proactive discovery and improvements may only use `limit × (1 − reserve_fraction)`;
-reactive runs may use the full limit. This prevents a busy discovery schedule from leaving no budget to respond
-to a broken build.
+security advisories). For day and month scopes, proactive discovery and improvements may use only
+`limit × (1 − reserve_fraction)`, rounded down; reactive runs may use the full limit. Task and run limits are not
+reduced. This prevents a busy discovery schedule from leaving no budget to respond to a broken build.
 
 ## Fail-closed rules
 

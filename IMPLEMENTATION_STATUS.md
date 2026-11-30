@@ -23,6 +23,7 @@
 | [BARC-043](docs/roadmap/tasks/BARC-043.md) | Append-only budget ledger: reserve/commit/release, overrun blocking, expired leases count as spent, operator-only initialize/release-expired/acknowledge/adjust, idempotent operations, in-memory and SQLite storage | Shared contract suite on both storages; 100 concurrent reservations vs. room for 10 → exactly 10; reopen; lost store; append-only triggers |
 | [BARC-013](docs/roadmap/tasks/BARC-013.md) | Central operator policy: `barc-policy.yaml` schema v1, explicit source only (`--policy`, `BARC_POLICY_FILE`), built-in conservative default, rejection inside the repository (symlinks resolved), credential references by env name only, narrowing-only overrides, canonical content hash; `barc policy validate`; shared `StrictYaml` reader | Policy loader, precedence, no-implicit-lookup, symlink, hash and CLI tests; example ↔ JSON Schema conformance |
 | [BARC-014](docs/roadmap/tasks/BARC-014.md) | Effective policy = built-in ∩ central ∩ repository with per-value provenance, narrowing warnings (`POL1xxx`), currency-mismatch error, per-repository overrides matched on a controller-supplied identity; JSON rendering | Table tests per dimension; 1,000-combination property test; golden snapshot of the examples |
+| [BARC-044](docs/roadmap/tasks/BARC-044.md) | Budget scopes: `BudgetPlanner` (task, run, per-repository UTC day and month; token scopes), reserve fraction for proactive work, `BudgetGate` reserving money and tokens atomically from the caller's view; `EffectivePolicy.ToBudgetLimits()` | UTC boundary, leap-day and offset tests; layer-intersection table; fail-closed and reserve-fraction tests against the ledger |
 | [BARC-008](docs/roadmap/tasks/BARC-008.md) | Consistency tests: task front matter, sections, dependency graph, index, roadmap rows, links, status lines | 10 repository tests |
 
 **Build and test results (Linux x64, .NET SDK 11.0.100, 2026-11-30):** `dotnet build Barc.slnx -c Release` —
@@ -37,6 +38,8 @@ Configuration 105, CLI 9, Repository 10); `dotnet format --verify-no-changes` cl
   built-in conservative policy applies.
 - Compute the effective policy for a repository with provenance (library API; no command shows it until
   `barc config explain`, BARC-015, and nothing enforces it until execution and budgets are wired).
+- Plan budget scopes for a call (task, run, UTC day and month per repository, tokens) and reserve against all of
+  them (library API).
 - Account for spending in an append-only, fail-closed budget ledger (library API; not yet connected to provider
   calls, which arrive with the metered gateway, BARC-056).
 - Persist findings, tasks (as replayable event rows) and key/values in SQLite with transactions and optimistic
@@ -69,11 +72,11 @@ Configuration 105, CLI 9, Repository 10); `dotnet format --verify-no-changes` cl
 
 ## 4. Outstanding tasks
 
-- **Total:** 114 tasks — 16 `done`, 98 `planned`. Machine-readable: [docs/roadmap/tasks.json](docs/roadmap/tasks.json).
+- **Total:** 114 tasks — 17 `done`, 97 `planned`. Machine-readable: [docs/roadmap/tasks.json](docs/roadmap/tasks.json).
 - **M0 remaining:** [BARC-009](docs/roadmap/tasks/BARC-009.md) (repository
   protections — needs a maintainer with admin rights), [BARC-010](docs/roadmap/tasks/BARC-010.md) (code of conduct —
   needs an enforcement contact).
-- **Critical path to MVP:** ~~BARC-011~~ → ~~020~~ → ~~022~~ → ~~043~~ → 044 → 065 → 066 → 067 → 080 → 087 → 088
+- **Critical path to MVP:** ~~BARC-011~~ → ~~020~~ → ~~022~~ → ~~043~~ → ~~044~~ → 065 → 066 → 067 → 080 → 087 → 088
   (see [roadmap](docs/roadmap/roadmap.md#critical-path)).
 
 ## 5. Known limitations of the bootstrap
@@ -89,7 +92,9 @@ Configuration 105, CLI 9, Repository 10); `dotnet format --verify-no-changes` cl
 6. Logging goes to the process console's standard error; in-process callers cannot redirect it (CLI tests capture
    results and diagnostics, not logs).
 7. Exit code `4` (not supported) is defined but not yet emitted by any command.
-8. `SecretPatterns` is a heuristic for configuration values only; it is not a secret scanner (BARC-079).
+8. Budget scopes in schema v1 are task, run, day and month (per repository). Provider-level and organization-wide
+   budgets need new central-policy keys and are not implemented.
+9. `SecretPatterns` is a heuristic for configuration values only; it is not a secret scanner (BARC-079).
 
 ## 6. Unresolved decisions requiring human input
 
@@ -109,8 +114,10 @@ Configuration 105, CLI 9, Repository 10); `dotnet format --verify-no-changes` cl
 
 1. Complete BARC-009: protect `main` and require the three CI jobs (CI is green on all of them).
 2. Maintainers review ADRs 0001–0017 and decide D1 and D2.
-3. Next on the critical path: **[BARC-044](docs/roadmap/tasks/BARC-044.md) — hierarchical budget scopes and period
-   accounting** (now unblocked: ledger and effective money limits both exist). Small and useful in parallel:
-   **[BARC-015](docs/roadmap/tasks/BARC-015.md) — `barc config explain`**, which renders the effective policy. Decision
-   D1 (where the store lives in CI) is still needed before BARC-087.
+3. Next on the critical path: [BARC-065](docs/roadmap/tasks/BARC-065.md) (prioritization under budget) still waits
+   on finding evaluation and risk classification, which need finding intake. The unblocked work that leads there:
+   **[BARC-042](docs/roadmap/tasks/BARC-042.md) — operator price table** (also needed by the provider gateway), and
+   **[BARC-026](docs/roadmap/tasks/BARC-026.md) — snapshot identity** → [BARC-031](docs/roadmap/tasks/BARC-031.md)
+   (read-only workspace) → [BARC-060](docs/roadmap/tasks/BARC-060.md) (finding intake). Decision D1 (where the
+   store lives in CI) is still needed before BARC-087.
 4. In parallel (off the critical path): BARC-023 (audit log) and BARC-024 (run identity), both now unblocked, and BARC-026 (snapshot identity).

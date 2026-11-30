@@ -11,6 +11,9 @@ Bootstrap of the project foundation (milestone M0). Version `0.1.0-alpha.0`; no 
 
 ### Added
 
+- Budget scopes (BARC-044): `BudgetPlanner` derives task, run, per-repository UTC day and month scopes (and token
+  scopes) with effective limits; proactive work leaves `reserve_fraction` of day and month limits for reactive work;
+  `BudgetGate` reserves money and tokens and releases money if tokens are denied; `EffectivePolicy.ToBudgetLimits()`.
 - Effective policy (BARC-014): `EffectivePolicyResolver` combines built-in invariants, central policy (with matching
   per-repository overrides) and repository configuration into an `EffectivePolicy` whose every value records the
   deciding layer and key; narrowing produces `POL1xxx` warnings, currency mismatches are errors; `EffectivePolicyJson`

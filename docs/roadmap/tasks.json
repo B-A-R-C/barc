@@ -814,7 +814,7 @@
       "title": "Hierarchical budget scopes and period accounting",
       "milestone": "M4",
       "priority": "critical",
-      "status": "planned",
+      "status": "done",
       "dependencies": [
         "BARC-043",
         "BARC-014"

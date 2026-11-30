@@ -143,16 +143,18 @@ Model selection:
 
 ## `budget`
 
-Budgets are enforced fail-closed by the planned ledger ([ADR-0011](../decisions/0011-fail-closed-budget-enforcement.md),
-[M4](../roadmap/roadmap.md#m4)). A limit that is not set means **no spending is permitted** in that scope.
+Budgets are enforced fail-closed by the budget ledger and scope planner ([ADR-0011](../decisions/0011-fail-closed-budget-enforcement.md),
+[budget architecture](../architecture/budget.md#scopes-and-periods)). Each limit combines with central policy by
+**minimum**. A money limit that is set in **no** layer, neither here nor in central policy, is **zero**: no spending
+is permitted in that scope. A token limit set nowhere means no token limit (money limits still apply).
 
 | Key | Type | Default | Constraints |
 |---|---|---|---|
 | `currency` | ISO 4217 code | `USD` | Three uppercase letters (`CFG0105`). Applies to all amounts. No currency conversion is ever performed. |
 | `limits.per_task` | amount | unset | ≥ 0 (`CFG0103`). |
 | `limits.per_run` | amount | unset | ≥ 0. |
-| `limits.daily` | amount | unset | ≥ 0. UTC day. |
-| `limits.monthly` | amount | unset | ≥ 0. UTC calendar month. |
+| `limits.daily` | amount | unset | ≥ 0. UTC day `[00:00, 24:00)`, per repository. Proactive work may use `daily × (1 − reserve_fraction)`. |
+| `limits.monthly` | amount | unset | ≥ 0. UTC calendar month, per repository. Proactive work may use `monthly × (1 − reserve_fraction)`. |
 | `tokens.per_task` | integer | unset | > 0 (`CFG0103`). Input plus output tokens. |
 | `tokens.per_run` | integer | unset | > 0. |
 | `execution.task_timeout` | duration | `30m` | ≤ `24h` (`CFG0103`). |

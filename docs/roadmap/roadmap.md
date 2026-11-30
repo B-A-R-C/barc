@@ -254,7 +254,7 @@ Tasks on these chains should be staffed first; slippage on them delays the corre
 | [BARC-041](tasks/BARC-041.md) | Usage and cost model: token usage and cost records by kind | critical | done | [BARC-003](tasks/BARC-003.md) | small | medium |
 | [BARC-042](tasks/BARC-042.md) | Operator price table: versioned, effective-dated, never hardcoded | critical | planned | [BARC-041](tasks/BARC-041.md), [BARC-013](tasks/BARC-013.md) | medium | medium |
 | [BARC-043](tasks/BARC-043.md) ⚑ | Budget ledger with reservations, fail-closed | critical | done | [BARC-041](tasks/BARC-041.md), [BARC-022](tasks/BARC-022.md) | large | high |
-| [BARC-044](tasks/BARC-044.md) ⚑ | Hierarchical budget scopes and period accounting | critical | planned | [BARC-043](tasks/BARC-043.md), [BARC-014](tasks/BARC-014.md) | medium | high |
+| [BARC-044](tasks/BARC-044.md) ⚑ | Hierarchical budget scopes and period accounting | critical | done | [BARC-043](tasks/BARC-043.md), [BARC-014](tasks/BARC-014.md) | medium | high |
 | [BARC-045](tasks/BARC-045.md) | Funding sources and operator-declared promotional credits | medium | planned | [BARC-044](tasks/BARC-044.md) | medium | medium |
 | [BARC-046](tasks/BARC-046.md) | Execution governor: wall-clock, token and concurrency limits | high | planned | [BARC-044](tasks/BARC-044.md) | medium | medium |
 | [BARC-047](tasks/BARC-047.md) | barc budget status and budget section in run reports | medium | planned | [BARC-044](tasks/BARC-044.md), [BARC-027](tasks/BARC-027.md) | small | low |
