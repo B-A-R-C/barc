@@ -1,0 +1,45 @@
+# BARC's configuration for its own repository (dogfooding). Validated in CI by `barc config validate`.
+# Today BARC only validates this file. Capabilities are enabled here as the roadmap delivers them.
+schema_version: 1
+
+repository:
+  name: B-A-R-C/barc
+  default_branch: main
+  exclude: ["**/bin/**", "**/obj/**"]
+
+capabilities:
+  discovery: true
+  execution: false
+  pull_requests: false
+
+discovery:
+  categories: [correctness, security, testing, duplication, simplification, documentation, maintainability]
+  max_findings_per_run: 20
+
+paths:
+  allowed: ["src/**", "tests/**", "docs/**"]
+  forbidden: ["docs/decisions/**", "SECURITY.md", "LICENSE"]
+
+commands:
+  restore:
+    run: [dotnet, restore, --locked-mode]
+    timeout: 10m
+    network: true
+  build:
+    run: [dotnet, build, --no-restore, --configuration, Release]
+    timeout: 10m
+  test:
+    run: [dotnet, test, --no-build, --configuration, Release]
+    timeout: 15m
+  format:
+    run: [dotnet, format, --verify-no-changes, --no-restore]
+    timeout: 5m
+
+validation:
+  required: [restore, build, test, format]
+
+risk:
+  auto_authorize_max: none
+  rules:
+    - paths: ["src/Barc.Configuration/**", "src/Barc.Core/Tasks/**"]
+      minimum: high

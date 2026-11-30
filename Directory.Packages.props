@@ -1,0 +1,24 @@
+<Project>
+  <!--
+    Central package management. Every third-party dependency must be listed here
+    with a justification. New dependencies require review (see CONTRIBUTING.md).
+  -->
+  <PropertyGroup>
+    <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
+    <CentralPackageTransitivePinningEnabled>true</CentralPackageTransitivePinningEnabled>
+  </PropertyGroup>
+  <ItemGroup Label="Runtime dependencies">
+    <!-- YAML parsing for .barc/config.yaml (ADR-0005). -->
+    <PackageVersion Include="YamlDotNet" Version="18.1.0" />
+    <!-- Command-line parsing, help and completion (ADR-0008). -->
+    <PackageVersion Include="System.CommandLine" Version="3.0.0" />
+    <!-- Structured logging to stderr (ADR-0009). -->
+    <PackageVersion Include="Microsoft.Extensions.Logging" Version="11.0.0" />
+    <PackageVersion Include="Microsoft.Extensions.Logging.Console" Version="11.0.0" />
+  </ItemGroup>
+  <ItemGroup Label="Test-only dependencies">
+    <PackageVersion Include="xunit.v3" Version="4.0.3" />
+    <!-- Validates example files against the published JSON Schemas (test-only). -->
+    <PackageVersion Include="JsonSchema.Net" Version="9.7.0" />
+  </ItemGroup>
+</Project>

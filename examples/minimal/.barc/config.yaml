@@ -1,0 +1,3 @@
+# The smallest valid BARC configuration. Every other setting takes its documented default:
+# discovery on, execution and pull requests off, no AI providers, nothing writable.
+schema_version: 1

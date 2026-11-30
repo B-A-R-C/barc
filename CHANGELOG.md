@@ -1,0 +1,32 @@
+# Changelog
+
+All notable changes to this project are documented in this file.
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to
+[Semantic Versioning](https://semver.org/spec/v2.0.0.html) as described in
+[the release and versioning policy](docs/governance/release-and-versioning.md).
+
+## [Unreleased]
+
+Bootstrap of the project foundation (milestone M0). Version `0.1.0-alpha.0`; no release has been published.
+
+### Added
+
+- .NET 11 solution `Barc.slnx` with `Barc.Core`, `Barc.Configuration` and `Barc.Cli`, shared build settings
+  (nullable, warnings as errors, latest-recommended analyzers, code style enforced at build), central package
+  management, committed lock files and nuget.org package source mapping.
+- `Barc.Core` domain skeleton: risk, confidence and complexity levels; actors; the task lifecycle state machine
+  with actor rules (only humans or policy authorize, policy never authorizes high/critical risk, only humans or
+  external platform events complete); the engineering task aggregate with transition history; finding model,
+  categories and fingerprint format; money with cost kinds (estimated, reported, billed); provider taxonomy enums.
+- `Barc.Configuration`: loader and validator for `.barc/config.yaml` schema version 1 with a hostile-input YAML
+  scanner, strict schema binding, semantic validation, safe defaults, stable `CFG` diagnostic codes with line and
+  column, and "not implemented" warnings (`CFG0200`) for capabilities that have no effect yet.
+- `barc` CLI: `--help`, `--version`, `--verbosity`, `barc version [--json]`, `barc config validate [--path] [--json]`
+  with documented exit codes.
+- JSON Schema `schemas/barc-config.v1.schema.json`, four example configurations and BARC's own
+  `.barc/config.yaml`, all validated by tests against both the validator and the schema.
+- xUnit v3 test suites for core, configuration and CLI on Microsoft.Testing.Platform, plus repository
+  consistency tests that keep task files, `docs/roadmap/tasks.json`, the roadmap tables and documentation links in sync.
+- Unhandled exceptions map to exit code `70`; JSON output uses minimal escaping and carries `schema_version`.
+- CI workflow for Linux, Windows and macOS with SHA-pinned actions and locked restore; Dependabot configuration.
+- Architecture documentation, 16 ADRs, threat model, roadmap with milestones M0–M12 and 114 task definitions.

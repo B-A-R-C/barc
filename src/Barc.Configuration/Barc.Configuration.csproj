@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Barc.Configuration: loading, parsing and validating repository configuration (ADR-0005). -->
+  <PropertyGroup>
+    <RootNamespace>Barc.Configuration</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Barc.Core\Barc.Core.csproj" />
+    <PackageReference Include="YamlDotNet" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="Barc.Configuration.Tests" />
+  </ItemGroup>
+</Project>

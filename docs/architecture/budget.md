@@ -1,0 +1,164 @@
+# Budget architecture
+
+> **Status:** Implemented in 0.1: `Money` (currency-safe amounts, no implicit conversion) and `CostKind`
+> (`Estimated` / `Reported` / `Billed`) in `Barc.Core.Budget`; validation of the `budget` configuration section
+> (non-negative limits, nesting `per_task ≤ per_run ≤ daily ≤ monthly`, token limits, timeouts,
+> `reserve_fraction`, and the rule that enabling a provider requires `per_task` and `monthly` limits).
+> · Planned: ledger, scopes, price tables, funding sources, governor, reports
+> ([BARC-041](../roadmap/tasks/BARC-041.md) … [BARC-048](../roadmap/tasks/BARC-048.md),
+> [BARC-093](../roadmap/tasks/BARC-093.md), [BARC-094](../roadmap/tasks/BARC-094.md)). BARC 0.1 spends nothing.
+
+Decision record: [ADR-0011](../decisions/0011-fail-closed-budget-enforcement.md).
+
+## Principles
+
+1. **Fail closed.** When BARC cannot bound the cost of an action, it does not perform it.
+2. **Reserve before spend.** Limits hold under concurrency and crashes because capacity is reserved, durably,
+   before any provider call.
+3. **Honest numbers.** Every figure is labelled with its `CostKind`. Estimates are never shown as charges.
+4. **No work for the sake of spending.** Available budget or expiring credits never lower the value threshold
+   for work.
+
+## Cost kinds
+
+| Kind | Source | Trust | Used for |
+|---|---|---|---|
+| `Estimated` | BARC: token counts × operator price table | Lowest | Reservations, planning, prioritization |
+| `Reported` | Usage returned by the provider for a request, priced by the price table | Medium | Ledger commits, run reports |
+| `Billed` | Provider billing record or invoice via a documented integration | Highest | Reconciliation (optional, provider-specific) |
+
+A `Reported` cost still depends on BARC's price table; only `Billed` reflects what the provider actually charged.
+Reports show all available kinds side by side and never sum different kinds.
+
+## Ledger
+
+The ledger ([BARC-043](../roadmap/tasks/BARC-043.md)) is an append-only sequence of entries in the state store
+([persistence-and-recovery.md](persistence-and-recovery.md)):
+
+| Entry | Meaning |
+|---|---|
+| `reserve(id, scopes, amount, expires_at)` | Capacity held for a pending action |
+| `commit(id, reported_usage, amount)` | Actual (reported) cost of the action; ≤ reservation unless the provider over-delivered |
+| `release(id, amount)` | Return of unused reserved capacity |
+| `expire(id)` | Reservation abandoned (crash, timeout); treated as **spent** until reconciled |
+| `adjust(scope, amount, reason, actor)` | Operator correction (e.g. after billing reconciliation); always human-attributed |
+
+Available capacity for a scope = limit − Σ commits − Σ open reservations − Σ expired reservations, per period.
+
+```mermaid
+sequenceDiagram
+  participant A as Activity (e.g. planner)
+  participant G as Metered gateway
+  participant L as Budget ledger
+  participant P as Provider adapter
+  A->>G: SendAsync(request, budget context)
+  G->>G: price lookup (unknown ⇒ refuse)
+  G->>G: worst case = input tokens + max output tokens
+  G->>L: reserve(worst case, all scopes)
+  alt any scope insufficient
+    L-->>G: denied (scope, available)
+    G-->>A: BudgetExceeded (no call made)
+  else reserved
+    L-->>G: reservation id
+    G->>P: request
+    P-->>G: response + reported usage
+    G->>L: commit(reported cost)
+    G->>L: release(remainder)
+    G-->>A: response
+  end
+  Note over G,L: No usage reported ⇒ commit full reservation, flag model degraded
+  Note over L: Crash before commit ⇒ reservation expires and counts as spent
+```
+
+Over-delivery (reported cost greater than the reservation) is committed in full, recorded as an anomaly, and
+blocks further calls with that model in the run until an operator reviews the price table or adapter.
+
+## Scopes and periods
+
+[BARC-044](../roadmap/tasks/BARC-044.md). Each reservation applies to every scope that contains the action:
+
+```mermaid
+flowchart TD
+  ORG[organization / month<br/>central policy] --> REPO[repository / month]
+  REPO --> DAY[repository / UTC day]
+  DAY --> RUN[run]
+  RUN --> TASK[task]
+  ORG --> PROV[provider / month<br/>central policy]
+```
+
+- Periods are UTC calendar days and months. A reservation is attributed to the period in which it was made.
+- Repository limits come from `.barc/config.yaml`; organization and provider limits from central policy. The
+  effective limit for any scope is the minimum of all layers ([configuration.md](configuration.md)).
+- Token limits (`budget.tokens`) and wall-clock limits (`budget.execution`) are enforced alongside money by the
+  execution governor ([BARC-046](../roadmap/tasks/BARC-046.md)); exceeding any one stops the action.
+- Concurrency (`max_concurrent_tasks`) bounds simultaneous reservations as well as simultaneous executions.
+
+### Reserve fraction
+
+`reserve_fraction` holds back part of each period's repository budget for **reactive** work (CI failures,
+security advisories). Proactive discovery and improvements may only use `limit × (1 − reserve_fraction)`;
+reactive runs may use the full limit. This prevents a busy discovery schedule from leaving no budget to respond
+to a broken build.
+
+## Fail-closed rules
+
+| Situation | Behavior |
+|---|---|
+| No price for the resolved model | Refuse the call |
+| Request without a maximum output size | Refuse the call |
+| Provider reports no usage | Commit the full reservation; mark degraded |
+| Ledger for the current period missing or unreadable | Assume the period is exhausted until an operator restores or explicitly resets it |
+| Clock skew or period ambiguity | Attribute to the more restrictive period |
+| Currency mismatch between price table and budget | Refuse; no implicit conversion (`Money` throws) |
+| Provider enabled without `per_task` and `monthly` limits | Configuration invalid (implemented: `CFG0100`) |
+
+## Price tables
+
+[BARC-042](../roadmap/tasks/BARC-042.md). Prices are operator-supplied data, never code:
+
+- versioned file referenced from central policy, with `effective_from` dates per entry;
+- keyed by provider id + model id, with separate input, output and (if applicable) cached-input prices, plus the
+  unit (e.g. per million tokens) and currency;
+- the entry effective at reservation time is used and recorded in the ledger entry, so historical reports stay
+  reproducible when prices change;
+- BARC ships **no** default prices. Example files use clearly fictional values.
+
+## Funding sources and promotional credits
+
+[BARC-045](../roadmap/tasks/BARC-045.md), [BARC-094](../roadmap/tasks/BARC-094.md). Operators may declare funding
+sources per provider in central policy: kind (`api-usage`, `subscription`, `enterprise-contract`,
+`promotional-credit`), an operator-entered amount, an expiry date and eligibility notes. BARC:
+
+- tracks consumption *against the declared amount* using its own ledger — it does not know the real balance and
+  says so in reports, unless a documented API provides it;
+- never treats a subscription allowance, API credit or promotional credit as interchangeable with another;
+- for credits nearing expiry, may **reorder** already-approved backlog — tasks that passed every value,
+  confidence, risk and authorization gate — to run earlier. It never lowers thresholds, never generates
+  additional discovery to "use up" credit, and never exceeds any limit.
+
+## Inputs to prioritization
+
+Selection under budget ([BARC-065](../roadmap/tasks/BARC-065.md), [discovery-and-planning.md](discovery-and-planning.md))
+uses: expected benefit, estimated cost (`Estimated`, with uncertainty), risk, confidence, urgency, dependencies,
+and available capacity in every applicable scope. A task is only selected if its *upper* cost estimate fits the
+available capacity; otherwise it is `Deferred` or `Blocked` with the reason `budget`.
+
+## Budget-exhaustion attack defenses
+
+Attackers may try to make BARC burn budget (e.g. by opening many issues with the request label, pushing commits
+that trigger runs, or planting huge files to inflate context). Defenses ([BARC-048](../roadmap/tasks/BARC-048.md)):
+
+- per-trigger quotas and rate limits per period (event-triggered runs cannot consume the proactive budget, and
+  vice versa thanks to the reserve fraction);
+- events from untrusted actors (fork PRs, non-collaborators) never start provider-backed work;
+- deduplication of deliveries and runs ([BARC-024](../roadmap/tasks/BARC-024.md), [BARC-088](../roadmap/tasks/BARC-088.md));
+- bounded context assembly: file size limits and analysis scope limits ([BARC-032](../roadmap/tasks/BARC-032.md));
+- per-task token limits and wall-clock limits;
+- anomaly reporting when spend per accepted improvement rises sharply.
+
+## Reports
+
+[BARC-047](../roadmap/tasks/BARC-047.md). `barc budget status` and the budget section of run reports show, per
+scope and period: limit, committed (reported), open reservations, expired reservations, remaining, the cost kind
+of each figure, and the price-table version used. Declared funding sources show "consumption tracked by BARC" and
+never an asserted provider balance.

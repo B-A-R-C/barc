@@ -1,0 +1,81 @@
+# A Node.js service using two providers, event triggers and path-based risk rules.
+schema_version: 1
+
+repository:
+  name: example-org/orders-api
+  default_branch: main
+  exclude: ["node_modules/**", "dist/**", "coverage/**"]
+
+capabilities:
+  discovery: true
+  execution: true
+  pull_requests: true
+
+triggers:
+  manual: true
+  schedule: true
+  events:
+    - { event: ci-failure, action: investigate }
+    - { event: security-advisory, action: propose-fix }
+    - { event: dependency-update, action: investigate }
+
+providers:
+  - id: anthropic
+    kind: direct-api
+    billing: api-usage
+  - id: openai
+    kind: direct-api
+    billing: api-usage
+
+models:
+  default: { tier: standard }
+  activities:
+    planning: { provider: openai, tier: frontier, reasoning_effort: high }
+    implementation: { provider: anthropic, tier: frontier, reasoning_effort: high }
+    review: { provider: openai, tier: standard }   # advisory only; never counts as approval
+
+budget:
+  currency: EUR
+  limits:
+    per_task: 1.50
+    per_run: 6.00
+    daily: 6.00
+    monthly: 90.00
+  execution:
+    task_timeout: 20m
+    run_timeout: 90m
+
+risk:
+  auto_authorize_max: none
+  rules:
+    - paths: ["src/auth/**", "src/payments/**"]
+      minimum: critical
+    - paths: ["migrations/**"]
+      minimum: high
+
+paths:
+  allowed: ["src/**", "test/**", "docs/**", "README.md"]
+  forbidden: ["src/auth/**", "migrations/**", "package-lock.json"]
+
+commands:
+  install:
+    run: [npm, ci, --ignore-scripts]
+    timeout: 10m
+    network: true           # requires the operator's central policy to allow registry access
+  lint:
+    run: [npm, run, lint]
+    timeout: 5m
+  test:
+    run: [npm, test, --, --ci]
+    timeout: 15m
+
+validation:
+  required: [install, lint, test]
+
+pull_requests:
+  labels: [barc]
+  max_open: 3
+
+review:
+  required_approvals: 2
+  integrations: [github, hairs]

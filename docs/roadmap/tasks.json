@@ -1,0 +1,1903 @@
+{
+  "schema_version": 1,
+  "comment": "Generated from docs/roadmap/tasks/*.md by tests/Barc.Repository.Tests. Do not edit by hand.",
+  "milestones": [
+    {
+      "id": "M0",
+      "tasks": [
+        "BARC-001",
+        "BARC-002",
+        "BARC-003",
+        "BARC-004",
+        "BARC-005",
+        "BARC-006",
+        "BARC-007",
+        "BARC-008",
+        "BARC-009",
+        "BARC-010"
+      ]
+    },
+    {
+      "id": "M1",
+      "tasks": [
+        "BARC-011",
+        "BARC-012",
+        "BARC-013",
+        "BARC-014",
+        "BARC-015",
+        "BARC-016",
+        "BARC-017",
+        "BARC-018",
+        "BARC-019"
+      ]
+    },
+    {
+      "id": "M2",
+      "tasks": [
+        "BARC-020",
+        "BARC-021",
+        "BARC-022",
+        "BARC-023",
+        "BARC-024",
+        "BARC-025",
+        "BARC-026",
+        "BARC-027",
+        "BARC-028",
+        "BARC-029",
+        "BARC-030"
+      ]
+    },
+    {
+      "id": "M3",
+      "tasks": [
+        "BARC-031",
+        "BARC-032",
+        "BARC-033",
+        "BARC-034",
+        "BARC-035",
+        "BARC-036",
+        "BARC-037",
+        "BARC-038",
+        "BARC-039",
+        "BARC-040"
+      ]
+    },
+    {
+      "id": "M4",
+      "tasks": [
+        "BARC-041",
+        "BARC-042",
+        "BARC-043",
+        "BARC-044",
+        "BARC-045",
+        "BARC-046",
+        "BARC-047",
+        "BARC-048"
+      ]
+    },
+    {
+      "id": "M5",
+      "tasks": [
+        "BARC-049",
+        "BARC-050",
+        "BARC-051",
+        "BARC-052",
+        "BARC-053",
+        "BARC-054",
+        "BARC-055",
+        "BARC-056",
+        "BARC-057",
+        "BARC-058",
+        "BARC-059"
+      ]
+    },
+    {
+      "id": "M6",
+      "tasks": [
+        "BARC-060",
+        "BARC-061",
+        "BARC-062",
+        "BARC-063",
+        "BARC-064",
+        "BARC-065",
+        "BARC-066",
+        "BARC-067",
+        "BARC-068",
+        "BARC-069"
+      ]
+    },
+    {
+      "id": "M7",
+      "tasks": [
+        "BARC-070",
+        "BARC-071",
+        "BARC-072",
+        "BARC-073",
+        "BARC-074",
+        "BARC-075",
+        "BARC-076",
+        "BARC-077",
+        "BARC-078",
+        "BARC-079",
+        "BARC-080"
+      ]
+    },
+    {
+      "id": "M8",
+      "tasks": [
+        "BARC-081",
+        "BARC-082",
+        "BARC-083",
+        "BARC-084",
+        "BARC-085",
+        "BARC-086",
+        "BARC-087",
+        "BARC-088",
+        "BARC-089"
+      ]
+    },
+    {
+      "id": "M9",
+      "tasks": [
+        "BARC-090",
+        "BARC-091",
+        "BARC-092",
+        "BARC-093",
+        "BARC-094",
+        "BARC-095",
+        "BARC-096",
+        "BARC-097"
+      ]
+    },
+    {
+      "id": "M10",
+      "tasks": [
+        "BARC-098",
+        "BARC-099",
+        "BARC-100",
+        "BARC-101",
+        "BARC-102"
+      ]
+    },
+    {
+      "id": "M11",
+      "tasks": [
+        "BARC-103",
+        "BARC-104",
+        "BARC-105",
+        "BARC-106",
+        "BARC-107",
+        "BARC-108",
+        "BARC-109",
+        "BARC-110"
+      ]
+    },
+    {
+      "id": "M12",
+      "tasks": [
+        "BARC-111",
+        "BARC-112",
+        "BARC-113",
+        "BARC-114"
+      ]
+    }
+  ],
+  "tasks": [
+    {
+      "id": "BARC-001",
+      "title": "Repository skeleton, licensing and governance documents",
+      "milestone": "M0",
+      "priority": "high",
+      "status": "done",
+      "dependencies": [],
+      "optional_dependencies": [],
+      "complexity": "small",
+      "risk": "low",
+      "file": "docs/roadmap/tasks/BARC-001.md"
+    },
+    {
+      "id": "BARC-002",
+      "title": ".NET solution, shared build settings, analyzers and central package management",
+      "milestone": "M0",
+      "priority": "high",
+      "status": "done",
+      "dependencies": [
+        "BARC-001"
+      ],
+      "optional_dependencies": [],
+      "complexity": "small",
+      "risk": "low",
+      "file": "docs/roadmap/tasks/BARC-002.md"
+    },
+    {
+      "id": "BARC-003",
+      "title": "Core domain skeleton: task lifecycle state machine and finding model",
+      "milestone": "M0",
+      "priority": "high",
+      "status": "done",
+      "dependencies": [
+        "BARC-002"
+      ],
+      "optional_dependencies": [],
+      "complexity": "medium",
+      "risk": "low",
+      "file": "docs/roadmap/tasks/BARC-003.md"
+    },
+    {
+      "id": "BARC-004",
+      "title": "Repository configuration schema v1, loader and validator",
+      "milestone": "M0",
+      "priority": "high",
+      "status": "done",
+      "dependencies": [
+        "BARC-002",
+        "BARC-003"
+      ],
+      "optional_dependencies": [],
+      "complexity": "medium",
+      "risk": "medium",
+      "file": "docs/roadmap/tasks/BARC-004.md"
+    },
+    {
+      "id": "BARC-005",
+      "title": "CLI skeleton: help, version and config validate",
+      "milestone": "M0",
+      "priority": "high",
+      "status": "done",
+      "dependencies": [
+        "BARC-004"
+      ],
+      "optional_dependencies": [],
+      "complexity": "small",
+      "risk": "low",
+      "file": "docs/roadmap/tasks/BARC-005.md"
+    },
+    {
+      "id": "BARC-006",
+      "title": "Continuous integration workflow",
+      "milestone": "M0",
+      "priority": "high",
+      "status": "done",
+      "dependencies": [
+        "BARC-002"
+      ],
+      "optional_dependencies": [],
+      "complexity": "small",
+      "risk": "low",
+      "file": "docs/roadmap/tasks/BARC-006.md"
+    },
+    {
+      "id": "BARC-007",
+      "title": "Architecture documentation, ADRs, roadmap and task index",
+      "milestone": "M0",
+      "priority": "high",
+      "status": "done",
+      "dependencies": [
+        "BARC-001"
+      ],
+      "optional_dependencies": [],
+      "complexity": "large",
+      "risk": "low",
+      "file": "docs/roadmap/tasks/BARC-007.md"
+    },
+    {
+      "id": "BARC-008",
+      "title": "Repository consistency tests: task index, dependency graph and documentation links",
+      "milestone": "M0",
+      "priority": "medium",
+      "status": "done",
+      "dependencies": [
+        "BARC-007"
+      ],
+      "optional_dependencies": [],
+      "complexity": "small",
+      "risk": "low",
+      "file": "docs/roadmap/tasks/BARC-008.md"
+    },
+    {
+      "id": "BARC-009",
+      "title": "Configure repository protections: branch protection, required checks, CODEOWNERS, private vulnerability reporting",
+      "milestone": "M0",
+      "priority": "high",
+      "status": "planned",
+      "dependencies": [
+        "BARC-006"
+      ],
+      "optional_dependencies": [],
+      "complexity": "small",
+      "risk": "low",
+      "file": "docs/roadmap/tasks/BARC-009.md"
+    },
+    {
+      "id": "BARC-010",
+      "title": "Adopt a code of conduct and designate an enforcement contact",
+      "milestone": "M0",
+      "priority": "medium",
+      "status": "planned",
+      "dependencies": [
+        "BARC-001"
+      ],
+      "optional_dependencies": [],
+      "complexity": "small",
+      "risk": "low",
+      "file": "docs/roadmap/tasks/BARC-010.md"
+    },
+    {
+      "id": "BARC-011",
+      "title": "Glob path matcher with specified, tested semantics",
+      "milestone": "M1",
+      "priority": "critical",
+      "status": "planned",
+      "dependencies": [
+        "BARC-004"
+      ],
+      "optional_dependencies": [],
+      "complexity": "medium",
+      "risk": "medium",
+      "file": "docs/roadmap/tasks/BARC-011.md"
+    },
+    {
+      "id": "BARC-012",
+      "title": "Explicit task definition files (.barc/tasks/*.yaml): schema and validation",
+      "milestone": "M1",
+      "priority": "high",
+      "status": "planned",
+      "dependencies": [
+        "BARC-004",
+        "BARC-011"
+      ],
+      "optional_dependencies": [],
+      "complexity": "medium",
+      "risk": "low",
+      "file": "docs/roadmap/tasks/BARC-012.md"
+    },
+    {
+      "id": "BARC-013",
+      "title": "Central operator policy file: model, loading and validation",
+      "milestone": "M1",
+      "priority": "critical",
+      "status": "planned",
+      "dependencies": [
+        "BARC-004"
+      ],
+      "optional_dependencies": [],
+      "complexity": "medium",
+      "risk": "medium",
+      "file": "docs/roadmap/tasks/BARC-013.md"
+    },
+    {
+      "id": "BARC-014",
+      "title": "Effective policy computation: restrictive merge of central policy and repository configuration",
+      "milestone": "M1",
+      "priority": "critical",
+      "status": "planned",
+      "dependencies": [
+        "BARC-011",
+        "BARC-013"
+      ],
+      "optional_dependencies": [],
+      "complexity": "medium",
+      "risk": "high",
+      "file": "docs/roadmap/tasks/BARC-014.md"
+    },
+    {
+      "id": "BARC-015",
+      "title": "barc config explain: effective policy with provenance",
+      "milestone": "M1",
+      "priority": "medium",
+      "status": "planned",
+      "dependencies": [
+        "BARC-014"
+      ],
+      "optional_dependencies": [
+        "BARC-018"
+      ],
+      "complexity": "small",
+      "risk": "low",
+      "file": "docs/roadmap/tasks/BARC-015.md"
+    },
+    {
+      "id": "BARC-016",
+      "title": "Configuration schema evolution: version negotiation and migration framework",
+      "milestone": "M1",
+      "priority": "medium",
+      "status": "planned",
+      "dependencies": [
+        "BARC-004"
+      ],
+      "optional_dependencies": [],
+      "complexity": "medium",
+      "risk": "medium",
+      "file": "docs/roadmap/tasks/BARC-016.md"
+    },
+    {
+      "id": "BARC-017",
+      "title": "barc config init: commented starter configuration",
+      "milestone": "M1",
+      "priority": "low",
+      "status": "planned",
+      "dependencies": [
+        "BARC-004"
+      ],
+      "optional_dependencies": [
+        "BARC-033"
+      ],
+      "complexity": "small",
+      "risk": "low",
+      "file": "docs/roadmap/tasks/BARC-017.md"
+    },
+    {
+      "id": "BARC-018",
+      "title": "CLI output contract: JSON envelope, exit codes and terminal handling",
+      "milestone": "M1",
+      "priority": "medium",
+      "status": "planned",
+      "dependencies": [
+        "BARC-005"
+      ],
+      "optional_dependencies": [],
+      "complexity": "small",
+      "risk": "low",
+      "file": "docs/roadmap/tasks/BARC-018.md"
+    },
+    {
+      "id": "BARC-019",
+      "title": "Hostile-input corpus and fuzzing harness for configuration parsing",
+      "milestone": "M1",
+      "priority": "medium",
+      "status": "planned",
+      "dependencies": [
+        "BARC-004"
+      ],
+      "optional_dependencies": [],
+      "complexity": "medium",
+      "risk": "low",
+      "file": "docs/roadmap/tasks/BARC-019.md"
+    },
+    {
+      "id": "BARC-020",
+      "title": "Finding fingerprint algorithm v1",
+      "milestone": "M2",
+      "priority": "critical",
+      "status": "planned",
+      "dependencies": [
+        "BARC-003",
+        "BARC-011"
+      ],
+      "optional_dependencies": [],
+      "complexity": "medium",
+      "risk": "medium",
+      "file": "docs/roadmap/tasks/BARC-020.md"
+    },
+    {
+      "id": "BARC-021",
+      "title": "Task aggregate completion: plans, attempts, authorization records and risk changes",
+      "milestone": "M2",
+      "priority": "critical",
+      "status": "planned",
+      "dependencies": [
+        "BARC-003"
+      ],
+      "optional_dependencies": [],
+      "complexity": "medium",
+      "risk": "medium",
+      "file": "docs/roadmap/tasks/BARC-021.md"
+    },
+    {
+      "id": "BARC-022",
+      "title": "State store port and SQLite implementation with schema migrations",
+      "milestone": "M2",
+      "priority": "critical",
+      "status": "planned",
+      "dependencies": [
+        "BARC-020",
+        "BARC-021"
+      ],
+      "optional_dependencies": [],
+      "complexity": "large",
+      "risk": "medium",
+      "file": "docs/roadmap/tasks/BARC-022.md"
+    },
+    {
+      "id": "BARC-023",
+      "title": "Append-only, hash-chained audit log",
+      "milestone": "M2",
+      "priority": "high",
+      "status": "planned",
+      "dependencies": [
+        "BARC-022"
+      ],
+      "optional_dependencies": [],
+      "complexity": "medium",
+      "risk": "medium",
+      "file": "docs/roadmap/tasks/BARC-023.md"
+    },
+    {
+      "id": "BARC-024",
+      "title": "Run identity, idempotency keys and duplicate-run detection",
+      "milestone": "M2",
+      "priority": "high",
+      "status": "planned",
+      "dependencies": [
+        "BARC-022"
+      ],
+      "optional_dependencies": [],
+      "complexity": "medium",
+      "risk": "medium",
+      "file": "docs/roadmap/tasks/BARC-024.md"
+    },
+    {
+      "id": "BARC-025",
+      "title": "Step journal for resumable workflows",
+      "milestone": "M2",
+      "priority": "high",
+      "status": "planned",
+      "dependencies": [
+        "BARC-022",
+        "BARC-024"
+      ],
+      "optional_dependencies": [],
+      "complexity": "medium",
+      "risk": "medium",
+      "file": "docs/roadmap/tasks/BARC-025.md"
+    },
+    {
+      "id": "BARC-026",
+      "title": "Repository snapshot identity and staleness detection",
+      "milestone": "M2",
+      "priority": "high",
+      "status": "planned",
+      "dependencies": [
+        "BARC-011",
+        "BARC-021"
+      ],
+      "optional_dependencies": [],
+      "complexity": "small",
+      "risk": "low",
+      "file": "docs/roadmap/tasks/BARC-026.md"
+    },
+    {
+      "id": "BARC-027",
+      "title": "Run report model, JSON schema and Markdown rendering",
+      "milestone": "M2",
+      "priority": "high",
+      "status": "planned",
+      "dependencies": [
+        "BARC-021"
+      ],
+      "optional_dependencies": [],
+      "complexity": "medium",
+      "risk": "low",
+      "file": "docs/roadmap/tasks/BARC-027.md"
+    },
+    {
+      "id": "BARC-028",
+      "title": "Telemetry conventions: activities, metrics, log event ids and redaction",
+      "milestone": "M2",
+      "priority": "medium",
+      "status": "planned",
+      "dependencies": [
+        "BARC-005"
+      ],
+      "optional_dependencies": [],
+      "complexity": "medium",
+      "risk": "low",
+      "file": "docs/roadmap/tasks/BARC-028.md"
+    },
+    {
+      "id": "BARC-029",
+      "title": "barc state: read-only inspection commands",
+      "milestone": "M2",
+      "priority": "medium",
+      "status": "planned",
+      "dependencies": [
+        "BARC-022",
+        "BARC-018"
+      ],
+      "optional_dependencies": [],
+      "complexity": "small",
+      "risk": "low",
+      "file": "docs/roadmap/tasks/BARC-029.md"
+    },
+    {
+      "id": "BARC-030",
+      "title": "Dependency injection composition root",
+      "milestone": "M2",
+      "priority": "medium",
+      "status": "planned",
+      "dependencies": [
+        "BARC-022"
+      ],
+      "optional_dependencies": [],
+      "complexity": "small",
+      "risk": "low",
+      "file": "docs/roadmap/tasks/BARC-030.md"
+    },
+    {
+      "id": "BARC-031",
+      "title": "Read-only repository workspace: snapshot at commit, path policy and access limits",
+      "milestone": "M3",
+      "priority": "critical",
+      "status": "planned",
+      "dependencies": [
+        "BARC-011",
+        "BARC-026"
+      ],
+      "optional_dependencies": [],
+      "complexity": "medium",
+      "risk": "high",
+      "file": "docs/roadmap/tasks/BARC-031.md"
+    },
+    {
+      "id": "BARC-032",
+      "title": "File inventory: ignore rules, binary and generated file detection, size limits",
+      "milestone": "M3",
+      "priority": "high",
+      "status": "planned",
+      "dependencies": [
+        "BARC-031"
+      ],
+      "optional_dependencies": [],
+      "complexity": "medium",
+      "risk": "low",
+      "file": "docs/roadmap/tasks/BARC-032.md"
+    },
+    {
+      "id": "BARC-033",
+      "title": "Language and build-system detection",
+      "milestone": "M3",
+      "priority": "medium",
+      "status": "planned",
+      "dependencies": [
+        "BARC-032"
+      ],
+      "optional_dependencies": [],
+      "complexity": "small",
+      "risk": "low",
+      "file": "docs/roadmap/tasks/BARC-033.md"
+    },
+    {
+      "id": "BARC-034",
+      "title": "Analyzer extension contract and deterministic analyzer pipeline",
+      "milestone": "M3",
+      "priority": "critical",
+      "status": "planned",
+      "dependencies": [
+        "BARC-032",
+        "BARC-020"
+      ],
+      "optional_dependencies": [
+        "BARC-033"
+      ],
+      "complexity": "medium",
+      "risk": "medium",
+      "file": "docs/roadmap/tasks/BARC-034.md"
+    },
+    {
+      "id": "BARC-035",
+      "title": "Analyzer: work-item markers (TODO, FIXME, HACK)",
+      "milestone": "M3",
+      "priority": "low",
+      "status": "planned",
+      "dependencies": [
+        "BARC-034"
+      ],
+      "optional_dependencies": [],
+      "complexity": "small",
+      "risk": "low",
+      "file": "docs/roadmap/tasks/BARC-035.md"
+    },
+    {
+      "id": "BARC-036",
+      "title": "Analyzer: language-agnostic duplicate code detection",
+      "milestone": "M3",
+      "priority": "medium",
+      "status": "planned",
+      "dependencies": [
+        "BARC-034"
+      ],
+      "optional_dependencies": [],
+      "complexity": "large",
+      "risk": "low",
+      "file": "docs/roadmap/tasks/BARC-036.md"
+    },
+    {
+      "id": "BARC-037",
+      "title": "Analyzer: offline dependency manifest inventory",
+      "milestone": "M3",
+      "priority": "medium",
+      "status": "planned",
+      "dependencies": [
+        "BARC-034",
+        "BARC-033"
+      ],
+      "optional_dependencies": [],
+      "complexity": "medium",
+      "risk": "low",
+      "file": "docs/roadmap/tasks/BARC-037.md"
+    },
+    {
+      "id": "BARC-038",
+      "title": "Analyzer: documentation integrity",
+      "milestone": "M3",
+      "priority": "low",
+      "status": "planned",
+      "dependencies": [
+        "BARC-034"
+      ],
+      "optional_dependencies": [],
+      "complexity": "small",
+      "risk": "low",
+      "file": "docs/roadmap/tasks/BARC-038.md"
+    },
+    {
+      "id": "BARC-039",
+      "title": "SARIF ingestion of existing tool results as findings",
+      "milestone": "M3",
+      "priority": "high",
+      "status": "planned",
+      "dependencies": [
+        "BARC-034"
+      ],
+      "optional_dependencies": [],
+      "complexity": "medium",
+      "risk": "medium",
+      "file": "docs/roadmap/tasks/BARC-039.md"
+    },
+    {
+      "id": "BARC-040",
+      "title": "barc analyze: local deterministic analysis with findings report",
+      "milestone": "M3",
+      "priority": "high",
+      "status": "planned",
+      "dependencies": [
+        "BARC-034",
+        "BARC-027"
+      ],
+      "optional_dependencies": [
+        "BARC-035",
+        "BARC-036",
+        "BARC-037",
+        "BARC-038",
+        "BARC-039"
+      ],
+      "complexity": "medium",
+      "risk": "low",
+      "file": "docs/roadmap/tasks/BARC-040.md"
+    },
+    {
+      "id": "BARC-041",
+      "title": "Usage and cost model: token usage and cost records by kind",
+      "milestone": "M4",
+      "priority": "critical",
+      "status": "planned",
+      "dependencies": [
+        "BARC-003"
+      ],
+      "optional_dependencies": [],
+      "complexity": "small",
+      "risk": "medium",
+      "file": "docs/roadmap/tasks/BARC-041.md"
+    },
+    {
+      "id": "BARC-042",
+      "title": "Operator price table: versioned, effective-dated, never hardcoded",
+      "milestone": "M4",
+      "priority": "critical",
+      "status": "planned",
+      "dependencies": [
+        "BARC-041",
+        "BARC-013"
+      ],
+      "optional_dependencies": [],
+      "complexity": "medium",
+      "risk": "medium",
+      "file": "docs/roadmap/tasks/BARC-042.md"
+    },
+    {
+      "id": "BARC-043",
+      "title": "Budget ledger with reservations, fail-closed",
+      "milestone": "M4",
+      "priority": "critical",
+      "status": "planned",
+      "dependencies": [
+        "BARC-041",
+        "BARC-022"
+      ],
+      "optional_dependencies": [],
+      "complexity": "large",
+      "risk": "high",
+      "file": "docs/roadmap/tasks/BARC-043.md"
+    },
+    {
+      "id": "BARC-044",
+      "title": "Hierarchical budget scopes and period accounting",
+      "milestone": "M4",
+      "priority": "critical",
+      "status": "planned",
+      "dependencies": [
+        "BARC-043",
+        "BARC-014"
+      ],
+      "optional_dependencies": [],
+      "complexity": "medium",
+      "risk": "high",
+      "file": "docs/roadmap/tasks/BARC-044.md"
+    },
+    {
+      "id": "BARC-045",
+      "title": "Funding sources and operator-declared promotional credits",
+      "milestone": "M4",
+      "priority": "medium",
+      "status": "planned",
+      "dependencies": [
+        "BARC-044"
+      ],
+      "optional_dependencies": [],
+      "complexity": "medium",
+      "risk": "medium",
+      "file": "docs/roadmap/tasks/BARC-045.md"
+    },
+    {
+      "id": "BARC-046",
+      "title": "Execution governor: wall-clock, token and concurrency limits",
+      "milestone": "M4",
+      "priority": "high",
+      "status": "planned",
+      "dependencies": [
+        "BARC-044"
+      ],
+      "optional_dependencies": [],
+      "complexity": "medium",
+      "risk": "medium",
+      "file": "docs/roadmap/tasks/BARC-046.md"
+    },
+    {
+      "id": "BARC-047",
+      "title": "barc budget status and budget section in run reports",
+      "milestone": "M4",
+      "priority": "medium",
+      "status": "planned",
+      "dependencies": [
+        "BARC-044",
+        "BARC-027"
+      ],
+      "optional_dependencies": [],
+      "complexity": "small",
+      "risk": "low",
+      "file": "docs/roadmap/tasks/BARC-047.md"
+    },
+    {
+      "id": "BARC-048",
+      "title": "Budget-exhaustion defenses: per-trigger quotas and event rate limiting",
+      "milestone": "M4",
+      "priority": "high",
+      "status": "planned",
+      "dependencies": [
+        "BARC-044"
+      ],
+      "optional_dependencies": [],
+      "complexity": "medium",
+      "risk": "medium",
+      "file": "docs/roadmap/tasks/BARC-048.md"
+    },
+    {
+      "id": "BARC-049",
+      "title": "Provider abstraction: capabilities, model descriptors and request/response contracts",
+      "milestone": "M5",
+      "priority": "critical",
+      "status": "planned",
+      "dependencies": [
+        "BARC-041"
+      ],
+      "optional_dependencies": [],
+      "complexity": "large",
+      "risk": "medium",
+      "file": "docs/roadmap/tasks/BARC-049.md"
+    },
+    {
+      "id": "BARC-050",
+      "title": "Deterministic scripted fake provider",
+      "milestone": "M5",
+      "priority": "critical",
+      "status": "planned",
+      "dependencies": [
+        "BARC-049"
+      ],
+      "optional_dependencies": [],
+      "complexity": "small",
+      "risk": "low",
+      "file": "docs/roadmap/tasks/BARC-050.md"
+    },
+    {
+      "id": "BARC-051",
+      "title": "Provider credential handling: secret sources, redaction and isolation",
+      "milestone": "M5",
+      "priority": "critical",
+      "status": "planned",
+      "dependencies": [
+        "BARC-049",
+        "BARC-028"
+      ],
+      "optional_dependencies": [],
+      "complexity": "medium",
+      "risk": "high",
+      "file": "docs/roadmap/tasks/BARC-051.md"
+    },
+    {
+      "id": "BARC-052",
+      "title": "Model selection resolver",
+      "milestone": "M5",
+      "priority": "high",
+      "status": "planned",
+      "dependencies": [
+        "BARC-049",
+        "BARC-014"
+      ],
+      "optional_dependencies": [],
+      "complexity": "medium",
+      "risk": "medium",
+      "file": "docs/roadmap/tasks/BARC-052.md"
+    },
+    {
+      "id": "BARC-053",
+      "title": "Shared provider resilience: retries, rate limits, timeouts, cancellation",
+      "milestone": "M5",
+      "priority": "high",
+      "status": "planned",
+      "dependencies": [
+        "BARC-049"
+      ],
+      "optional_dependencies": [],
+      "complexity": "medium",
+      "risk": "medium",
+      "file": "docs/roadmap/tasks/BARC-053.md"
+    },
+    {
+      "id": "BARC-054",
+      "title": "Anthropic Messages API adapter (direct API)",
+      "milestone": "M5",
+      "priority": "high",
+      "status": "planned",
+      "dependencies": [
+        "BARC-049",
+        "BARC-051",
+        "BARC-053",
+        "BARC-056"
+      ],
+      "optional_dependencies": [
+        "BARC-052"
+      ],
+      "complexity": "large",
+      "risk": "medium",
+      "file": "docs/roadmap/tasks/BARC-054.md"
+    },
+    {
+      "id": "BARC-055",
+      "title": "OpenAI Responses API adapter (direct API)",
+      "milestone": "M5",
+      "priority": "high",
+      "status": "planned",
+      "dependencies": [
+        "BARC-049",
+        "BARC-051",
+        "BARC-053",
+        "BARC-056"
+      ],
+      "optional_dependencies": [
+        "BARC-052"
+      ],
+      "complexity": "large",
+      "risk": "medium",
+      "file": "docs/roadmap/tasks/BARC-055.md"
+    },
+    {
+      "id": "BARC-056",
+      "title": "Metered provider gateway: budget reservation around every provider call",
+      "milestone": "M5",
+      "priority": "critical",
+      "status": "planned",
+      "dependencies": [
+        "BARC-043",
+        "BARC-049",
+        "BARC-050"
+      ],
+      "optional_dependencies": [],
+      "complexity": "medium",
+      "risk": "high",
+      "file": "docs/roadmap/tasks/BARC-056.md"
+    },
+    {
+      "id": "BARC-057",
+      "title": "Prompt assembly with untrusted-content isolation and provenance",
+      "milestone": "M5",
+      "priority": "critical",
+      "status": "planned",
+      "dependencies": [
+        "BARC-049"
+      ],
+      "optional_dependencies": [],
+      "complexity": "medium",
+      "risk": "high",
+      "file": "docs/roadmap/tasks/BARC-057.md"
+    },
+    {
+      "id": "BARC-058",
+      "title": "Structured output enforcement and validation of model responses",
+      "milestone": "M5",
+      "priority": "high",
+      "status": "planned",
+      "dependencies": [
+        "BARC-049",
+        "BARC-050"
+      ],
+      "optional_dependencies": [],
+      "complexity": "medium",
+      "risk": "medium",
+      "file": "docs/roadmap/tasks/BARC-058.md"
+    },
+    {
+      "id": "BARC-059",
+      "title": "Opt-in live provider conformance suite",
+      "milestone": "M5",
+      "priority": "medium",
+      "status": "planned",
+      "dependencies": [
+        "BARC-054",
+        "BARC-055"
+      ],
+      "optional_dependencies": [],
+      "complexity": "medium",
+      "risk": "low",
+      "file": "docs/roadmap/tasks/BARC-059.md"
+    },
+    {
+      "id": "BARC-060",
+      "title": "Finding intake: normalization, evidence verification and deduplication",
+      "milestone": "M6",
+      "priority": "critical",
+      "status": "planned",
+      "dependencies": [
+        "BARC-020",
+        "BARC-022",
+        "BARC-031"
+      ],
+      "optional_dependencies": [],
+      "complexity": "medium",
+      "risk": "medium",
+      "file": "docs/roadmap/tasks/BARC-060.md"
+    },
+    {
+      "id": "BARC-061",
+      "title": "Suppression memory: rejected fingerprints, cooldowns and maintainer suppressions",
+      "milestone": "M6",
+      "priority": "high",
+      "status": "planned",
+      "dependencies": [
+        "BARC-060"
+      ],
+      "optional_dependencies": [],
+      "complexity": "small",
+      "risk": "low",
+      "file": "docs/roadmap/tasks/BARC-061.md"
+    },
+    {
+      "id": "BARC-062",
+      "title": "AI-assisted discovery pass with bounded context",
+      "milestone": "M6",
+      "priority": "high",
+      "status": "planned",
+      "dependencies": [
+        "BARC-034",
+        "BARC-052",
+        "BARC-056",
+        "BARC-057",
+        "BARC-058",
+        "BARC-060"
+      ],
+      "optional_dependencies": [],
+      "complexity": "large",
+      "risk": "high",
+      "file": "docs/roadmap/tasks/BARC-062.md"
+    },
+    {
+      "id": "BARC-063",
+      "title": "Finding evaluation: benefit, cost, confidence and urgency scoring",
+      "milestone": "M6",
+      "priority": "high",
+      "status": "planned",
+      "dependencies": [
+        "BARC-060",
+        "BARC-042"
+      ],
+      "optional_dependencies": [],
+      "complexity": "medium",
+      "risk": "medium",
+      "file": "docs/roadmap/tasks/BARC-063.md"
+    },
+    {
+      "id": "BARC-064",
+      "title": "Rule-based risk classifier (AI may raise, never lower, risk)",
+      "milestone": "M6",
+      "priority": "critical",
+      "status": "planned",
+      "dependencies": [
+        "BARC-014",
+        "BARC-060"
+      ],
+      "optional_dependencies": [],
+      "complexity": "medium",
+      "risk": "high",
+      "file": "docs/roadmap/tasks/BARC-064.md"
+    },
+    {
+      "id": "BARC-065",
+      "title": "Deterministic prioritization and selection under budget",
+      "milestone": "M6",
+      "priority": "high",
+      "status": "planned",
+      "dependencies": [
+        "BARC-063",
+        "BARC-064",
+        "BARC-044"
+      ],
+      "optional_dependencies": [],
+      "complexity": "medium",
+      "risk": "medium",
+      "file": "docs/roadmap/tasks/BARC-065.md"
+    },
+    {
+      "id": "BARC-066",
+      "title": "Planner: bounded implementation plans with validation strategy",
+      "milestone": "M6",
+      "priority": "high",
+      "status": "planned",
+      "dependencies": [
+        "BARC-021",
+        "BARC-058",
+        "BARC-065"
+      ],
+      "optional_dependencies": [],
+      "complexity": "large",
+      "risk": "medium",
+      "file": "docs/roadmap/tasks/BARC-066.md"
+    },
+    {
+      "id": "BARC-067",
+      "title": "Authorization policy engine and human approval records",
+      "milestone": "M6",
+      "priority": "critical",
+      "status": "planned",
+      "dependencies": [
+        "BARC-014",
+        "BARC-064",
+        "BARC-066"
+      ],
+      "optional_dependencies": [],
+      "complexity": "medium",
+      "risk": "high",
+      "file": "docs/roadmap/tasks/BARC-067.md"
+    },
+    {
+      "id": "BARC-068",
+      "title": "Churn and loop prevention",
+      "milestone": "M6",
+      "priority": "high",
+      "status": "planned",
+      "dependencies": [
+        "BARC-061",
+        "BARC-065"
+      ],
+      "optional_dependencies": [],
+      "complexity": "medium",
+      "risk": "medium",
+      "file": "docs/roadmap/tasks/BARC-068.md"
+    },
+    {
+      "id": "BARC-069",
+      "title": "barc discover and barc plan commands (dry run)",
+      "milestone": "M6",
+      "priority": "medium",
+      "status": "planned",
+      "dependencies": [
+        "BARC-040",
+        "BARC-062",
+        "BARC-066"
+      ],
+      "optional_dependencies": [],
+      "complexity": "small",
+      "risk": "low",
+      "file": "docs/roadmap/tasks/BARC-069.md"
+    },
+    {
+      "id": "BARC-070",
+      "title": "Controller-runner protocol and unprivileged sandbox runner",
+      "milestone": "M7",
+      "priority": "critical",
+      "status": "planned",
+      "dependencies": [
+        "BARC-028",
+        "BARC-031"
+      ],
+      "optional_dependencies": [],
+      "complexity": "large",
+      "risk": "high",
+      "file": "docs/roadmap/tasks/BARC-070.md"
+    },
+    {
+      "id": "BARC-071",
+      "title": "Container sandbox backend: rootless, no network by default, resource limits",
+      "milestone": "M7",
+      "priority": "critical",
+      "status": "planned",
+      "dependencies": [
+        "BARC-070"
+      ],
+      "optional_dependencies": [],
+      "complexity": "large",
+      "risk": "high",
+      "file": "docs/roadmap/tasks/BARC-071.md"
+    },
+    {
+      "id": "BARC-072",
+      "title": "Ephemeral workspace lifecycle: clone at commit, quotas, guaranteed cleanup",
+      "milestone": "M7",
+      "priority": "high",
+      "status": "planned",
+      "dependencies": [
+        "BARC-026",
+        "BARC-070"
+      ],
+      "optional_dependencies": [],
+      "complexity": "medium",
+      "risk": "medium",
+      "file": "docs/roadmap/tasks/BARC-072.md"
+    },
+    {
+      "id": "BARC-073",
+      "title": "Command execution: argv only, allowlist, timeouts, process-tree termination, output limits",
+      "milestone": "M7",
+      "priority": "critical",
+      "status": "planned",
+      "dependencies": [
+        "BARC-011",
+        "BARC-070"
+      ],
+      "optional_dependencies": [],
+      "complexity": "medium",
+      "risk": "high",
+      "file": "docs/roadmap/tasks/BARC-073.md"
+    },
+    {
+      "id": "BARC-074",
+      "title": "BARC-owned agent tool loop with workspace-bounded tools",
+      "milestone": "M7",
+      "priority": "critical",
+      "status": "planned",
+      "dependencies": [
+        "BARC-056",
+        "BARC-057",
+        "BARC-058",
+        "BARC-072"
+      ],
+      "optional_dependencies": [],
+      "complexity": "large",
+      "risk": "high",
+      "file": "docs/roadmap/tasks/BARC-074.md"
+    },
+    {
+      "id": "BARC-075",
+      "title": "Change-set extraction and policy enforcement on the actual diff",
+      "milestone": "M7",
+      "priority": "critical",
+      "status": "planned",
+      "dependencies": [
+        "BARC-014",
+        "BARC-072"
+      ],
+      "optional_dependencies": [],
+      "complexity": "medium",
+      "risk": "high",
+      "file": "docs/roadmap/tasks/BARC-075.md"
+    },
+    {
+      "id": "BARC-076",
+      "title": "Validation pipeline with machine-readable results",
+      "milestone": "M7",
+      "priority": "critical",
+      "status": "planned",
+      "dependencies": [
+        "BARC-073",
+        "BARC-075"
+      ],
+      "optional_dependencies": [],
+      "complexity": "medium",
+      "risk": "medium",
+      "file": "docs/roadmap/tasks/BARC-076.md"
+    },
+    {
+      "id": "BARC-077",
+      "title": "Baseline comparison: no regressions in tests and coverage signals",
+      "milestone": "M7",
+      "priority": "high",
+      "status": "planned",
+      "dependencies": [
+        "BARC-076"
+      ],
+      "optional_dependencies": [],
+      "complexity": "medium",
+      "risk": "medium",
+      "file": "docs/roadmap/tasks/BARC-077.md"
+    },
+    {
+      "id": "BARC-078",
+      "title": "Performance claim verification with repeated measurements",
+      "milestone": "M7",
+      "priority": "medium",
+      "status": "planned",
+      "dependencies": [
+        "BARC-076"
+      ],
+      "optional_dependencies": [],
+      "complexity": "medium",
+      "risk": "low",
+      "file": "docs/roadmap/tasks/BARC-078.md"
+    },
+    {
+      "id": "BARC-079",
+      "title": "Secret and sensitive-content scanning of change sets and outputs",
+      "milestone": "M7",
+      "priority": "critical",
+      "status": "planned",
+      "dependencies": [
+        "BARC-075"
+      ],
+      "optional_dependencies": [],
+      "complexity": "medium",
+      "risk": "high",
+      "file": "docs/roadmap/tasks/BARC-079.md"
+    },
+    {
+      "id": "BARC-080",
+      "title": "barc execute: run an authorized plan locally and emit a patch",
+      "milestone": "M7",
+      "priority": "high",
+      "status": "planned",
+      "dependencies": [
+        "BARC-067",
+        "BARC-074",
+        "BARC-076",
+        "BARC-079"
+      ],
+      "optional_dependencies": [
+        "BARC-077"
+      ],
+      "complexity": "medium",
+      "risk": "high",
+      "file": "docs/roadmap/tasks/BARC-080.md"
+    },
+    {
+      "id": "BARC-081",
+      "title": "Source control platform port",
+      "milestone": "M8",
+      "priority": "critical",
+      "status": "planned",
+      "dependencies": [
+        "BARC-021"
+      ],
+      "optional_dependencies": [],
+      "complexity": "medium",
+      "risk": "medium",
+      "file": "docs/roadmap/tasks/BARC-081.md"
+    },
+    {
+      "id": "BARC-082",
+      "title": "GitHub App authentication with least-privilege installation tokens",
+      "milestone": "M8",
+      "priority": "critical",
+      "status": "planned",
+      "dependencies": [
+        "BARC-051",
+        "BARC-081"
+      ],
+      "optional_dependencies": [],
+      "complexity": "medium",
+      "risk": "high",
+      "file": "docs/roadmap/tasks/BARC-082.md"
+    },
+    {
+      "id": "BARC-083",
+      "title": "Branch and commit publishing with provenance trailers",
+      "milestone": "M8",
+      "priority": "high",
+      "status": "planned",
+      "dependencies": [
+        "BARC-075",
+        "BARC-082"
+      ],
+      "optional_dependencies": [],
+      "complexity": "medium",
+      "risk": "high",
+      "file": "docs/roadmap/tasks/BARC-083.md"
+    },
+    {
+      "id": "BARC-084",
+      "title": "Draft pull request creation and update with structured evidence",
+      "milestone": "M8",
+      "priority": "high",
+      "status": "planned",
+      "dependencies": [
+        "BARC-027",
+        "BARC-083"
+      ],
+      "optional_dependencies": [],
+      "complexity": "medium",
+      "risk": "medium",
+      "file": "docs/roadmap/tasks/BARC-084.md"
+    },
+    {
+      "id": "BARC-085",
+      "title": "Check runs and status reporting",
+      "milestone": "M8",
+      "priority": "medium",
+      "status": "planned",
+      "dependencies": [
+        "BARC-027",
+        "BARC-082"
+      ],
+      "optional_dependencies": [],
+      "complexity": "small",
+      "risk": "low",
+      "file": "docs/roadmap/tasks/BARC-085.md"
+    },
+    {
+      "id": "BARC-086",
+      "title": "Reconciliation of proposal outcomes into task states",
+      "milestone": "M8",
+      "priority": "high",
+      "status": "planned",
+      "dependencies": [
+        "BARC-022",
+        "BARC-061",
+        "BARC-084"
+      ],
+      "optional_dependencies": [],
+      "complexity": "medium",
+      "risk": "medium",
+      "file": "docs/roadmap/tasks/BARC-086.md"
+    },
+    {
+      "id": "BARC-087",
+      "title": "GitHub Actions packaging with a two-job privilege split",
+      "milestone": "M8",
+      "priority": "critical",
+      "status": "planned",
+      "dependencies": [
+        "BARC-080",
+        "BARC-084"
+      ],
+      "optional_dependencies": [
+        "BARC-085"
+      ],
+      "complexity": "large",
+      "risk": "high",
+      "file": "docs/roadmap/tasks/BARC-087.md"
+    },
+    {
+      "id": "BARC-088",
+      "title": "Event intake: fork safety, recursion guards and delivery deduplication",
+      "milestone": "M8",
+      "priority": "critical",
+      "status": "planned",
+      "dependencies": [
+        "BARC-024",
+        "BARC-048",
+        "BARC-087"
+      ],
+      "optional_dependencies": [],
+      "complexity": "medium",
+      "risk": "high",
+      "file": "docs/roadmap/tasks/BARC-088.md"
+    },
+    {
+      "id": "BARC-089",
+      "title": "Optional issue creation for findings that need human decisions",
+      "milestone": "M8",
+      "priority": "low",
+      "status": "planned",
+      "dependencies": [
+        "BARC-061",
+        "BARC-082"
+      ],
+      "optional_dependencies": [],
+      "complexity": "small",
+      "risk": "low",
+      "file": "docs/roadmap/tasks/BARC-089.md"
+    },
+    {
+      "id": "BARC-090",
+      "title": "Run orchestrator: end-to-end pipeline with checkpoints and resume",
+      "milestone": "M9",
+      "priority": "critical",
+      "status": "planned",
+      "dependencies": [
+        "BARC-025",
+        "BARC-069",
+        "BARC-080",
+        "BARC-084"
+      ],
+      "optional_dependencies": [
+        "BARC-086"
+      ],
+      "complexity": "large",
+      "risk": "high",
+      "file": "docs/roadmap/tasks/BARC-090.md"
+    },
+    {
+      "id": "BARC-091",
+      "title": "Trigger model: schedule, manual and event triggers mapped to run types",
+      "milestone": "M9",
+      "priority": "high",
+      "status": "planned",
+      "dependencies": [
+        "BARC-088",
+        "BARC-090"
+      ],
+      "optional_dependencies": [],
+      "complexity": "medium",
+      "risk": "medium",
+      "file": "docs/roadmap/tasks/BARC-091.md"
+    },
+    {
+      "id": "BARC-092",
+      "title": "Repository locks and conflicting-change detection",
+      "milestone": "M9",
+      "priority": "high",
+      "status": "planned",
+      "dependencies": [
+        "BARC-090"
+      ],
+      "optional_dependencies": [],
+      "complexity": "medium",
+      "risk": "medium",
+      "file": "docs/roadmap/tasks/BARC-092.md"
+    },
+    {
+      "id": "BARC-093",
+      "title": "Budget-aware scheduler with reserves",
+      "milestone": "M9",
+      "priority": "high",
+      "status": "planned",
+      "dependencies": [
+        "BARC-045",
+        "BARC-046",
+        "BARC-065",
+        "BARC-090"
+      ],
+      "optional_dependencies": [],
+      "complexity": "medium",
+      "risk": "medium",
+      "file": "docs/roadmap/tasks/BARC-093.md"
+    },
+    {
+      "id": "BARC-094",
+      "title": "Expiring promotional credit strategy (pull-forward of pre-approved work only)",
+      "milestone": "M9",
+      "priority": "low",
+      "status": "planned",
+      "dependencies": [
+        "BARC-045",
+        "BARC-093"
+      ],
+      "optional_dependencies": [],
+      "complexity": "small",
+      "risk": "medium",
+      "file": "docs/roadmap/tasks/BARC-094.md"
+    },
+    {
+      "id": "BARC-095",
+      "title": "Reactive workflow: CI failure investigation",
+      "milestone": "M9",
+      "priority": "high",
+      "status": "planned",
+      "dependencies": [
+        "BARC-091"
+      ],
+      "optional_dependencies": [],
+      "complexity": "medium",
+      "risk": "medium",
+      "file": "docs/roadmap/tasks/BARC-095.md"
+    },
+    {
+      "id": "BARC-096",
+      "title": "Reactive workflow: dependency updates and security advisories",
+      "milestone": "M9",
+      "priority": "medium",
+      "status": "planned",
+      "dependencies": [
+        "BARC-037",
+        "BARC-091"
+      ],
+      "optional_dependencies": [],
+      "complexity": "medium",
+      "risk": "medium",
+      "file": "docs/roadmap/tasks/BARC-096.md"
+    },
+    {
+      "id": "BARC-097",
+      "title": "Outcome measurement and engineering metrics",
+      "milestone": "M9",
+      "priority": "high",
+      "status": "planned",
+      "dependencies": [
+        "BARC-027",
+        "BARC-086"
+      ],
+      "optional_dependencies": [
+        "BARC-095"
+      ],
+      "complexity": "medium",
+      "risk": "low",
+      "file": "docs/roadmap/tasks/BARC-097.md"
+    },
+    {
+      "id": "BARC-098",
+      "title": "Review gateway port, decision model and independence rules",
+      "milestone": "M10",
+      "priority": "critical",
+      "status": "planned",
+      "dependencies": [
+        "BARC-021"
+      ],
+      "optional_dependencies": [],
+      "complexity": "medium",
+      "risk": "high",
+      "file": "docs/roadmap/tasks/BARC-098.md"
+    },
+    {
+      "id": "BARC-099",
+      "title": "GitHub review adapter: required reviewers, CODEOWNERS and branch protection awareness",
+      "milestone": "M10",
+      "priority": "high",
+      "status": "planned",
+      "dependencies": [
+        "BARC-082",
+        "BARC-098"
+      ],
+      "optional_dependencies": [],
+      "complexity": "medium",
+      "risk": "medium",
+      "file": "docs/roadmap/tasks/BARC-099.md"
+    },
+    {
+      "id": "BARC-100",
+      "title": "Signed webhook review adapter",
+      "milestone": "M10",
+      "priority": "medium",
+      "status": "planned",
+      "dependencies": [
+        "BARC-098"
+      ],
+      "optional_dependencies": [],
+      "complexity": "medium",
+      "risk": "medium",
+      "file": "docs/roadmap/tasks/BARC-100.md"
+    },
+    {
+      "id": "BARC-101",
+      "title": "HAIRS integration contract and adapter",
+      "milestone": "M10",
+      "priority": "medium",
+      "status": "planned",
+      "dependencies": [
+        "BARC-098"
+      ],
+      "optional_dependencies": [
+        "BARC-100"
+      ],
+      "complexity": "medium",
+      "risk": "medium",
+      "file": "docs/roadmap/tasks/BARC-101.md"
+    },
+    {
+      "id": "BARC-102",
+      "title": "Independent advisory AI review",
+      "milestone": "M10",
+      "priority": "medium",
+      "status": "planned",
+      "dependencies": [
+        "BARC-056",
+        "BARC-098"
+      ],
+      "optional_dependencies": [],
+      "complexity": "medium",
+      "risk": "medium",
+      "file": "docs/roadmap/tasks/BARC-102.md"
+    },
+    {
+      "id": "BARC-103",
+      "title": "Prompt-injection and malicious-repository test corpus",
+      "milestone": "M11",
+      "priority": "critical",
+      "status": "planned",
+      "dependencies": [
+        "BARC-062",
+        "BARC-074"
+      ],
+      "optional_dependencies": [],
+      "complexity": "large",
+      "risk": "medium",
+      "file": "docs/roadmap/tasks/BARC-103.md"
+    },
+    {
+      "id": "BARC-104",
+      "title": "Fuzzing of parsers: configuration, SARIF and model output",
+      "milestone": "M11",
+      "priority": "medium",
+      "status": "planned",
+      "dependencies": [
+        "BARC-019",
+        "BARC-039",
+        "BARC-058"
+      ],
+      "optional_dependencies": [],
+      "complexity": "medium",
+      "risk": "low",
+      "file": "docs/roadmap/tasks/BARC-104.md"
+    },
+    {
+      "id": "BARC-105",
+      "title": "Release supply chain: SBOM, signed artifacts and provenance attestations",
+      "milestone": "M11",
+      "priority": "high",
+      "status": "planned",
+      "dependencies": [
+        "BARC-087"
+      ],
+      "optional_dependencies": [
+        "BARC-009"
+      ],
+      "complexity": "medium",
+      "risk": "medium",
+      "file": "docs/roadmap/tasks/BARC-105.md"
+    },
+    {
+      "id": "BARC-106",
+      "title": "Large-repository performance and resource profiling",
+      "milestone": "M11",
+      "priority": "medium",
+      "status": "planned",
+      "dependencies": [
+        "BARC-090"
+      ],
+      "optional_dependencies": [],
+      "complexity": "medium",
+      "risk": "low",
+      "file": "docs/roadmap/tasks/BARC-106.md"
+    },
+    {
+      "id": "BARC-107",
+      "title": "Optional OTLP exporter integration",
+      "milestone": "M11",
+      "priority": "low",
+      "status": "planned",
+      "dependencies": [
+        "BARC-028"
+      ],
+      "optional_dependencies": [],
+      "complexity": "small",
+      "risk": "low",
+      "file": "docs/roadmap/tasks/BARC-107.md"
+    },
+    {
+      "id": "BARC-108",
+      "title": "Coding CLI adapter evaluation inside the sandbox with a credential-injecting proxy",
+      "milestone": "M11",
+      "priority": "medium",
+      "status": "planned",
+      "dependencies": [
+        "BARC-051",
+        "BARC-071"
+      ],
+      "optional_dependencies": [],
+      "complexity": "large",
+      "risk": "high",
+      "file": "docs/roadmap/tasks/BARC-108.md"
+    },
+    {
+      "id": "BARC-109",
+      "title": "External security review and threat-model verification",
+      "milestone": "M11",
+      "priority": "critical",
+      "status": "planned",
+      "dependencies": [
+        "BARC-103",
+        "BARC-105"
+      ],
+      "optional_dependencies": [
+        "BARC-104",
+        "BARC-108"
+      ],
+      "complexity": "large",
+      "risk": "medium",
+      "file": "docs/roadmap/tasks/BARC-109.md"
+    },
+    {
+      "id": "BARC-110",
+      "title": "Operations runbooks and troubleshooting completion",
+      "milestone": "M11",
+      "priority": "medium",
+      "status": "planned",
+      "dependencies": [
+        "BARC-090"
+      ],
+      "optional_dependencies": [],
+      "complexity": "medium",
+      "risk": "low",
+      "file": "docs/roadmap/tasks/BARC-110.md"
+    },
+    {
+      "id": "BARC-111",
+      "title": "Public surface freeze: configuration, CLI, report formats and extension contracts",
+      "milestone": "M12",
+      "priority": "critical",
+      "status": "planned",
+      "dependencies": [
+        "BARC-016",
+        "BARC-109"
+      ],
+      "optional_dependencies": [],
+      "complexity": "medium",
+      "risk": "medium",
+      "file": "docs/roadmap/tasks/BARC-111.md"
+    },
+    {
+      "id": "BARC-112",
+      "title": "Distribution: .NET tool, container image and GitHub Action release",
+      "milestone": "M12",
+      "priority": "high",
+      "status": "planned",
+      "dependencies": [
+        "BARC-105",
+        "BARC-111"
+      ],
+      "optional_dependencies": [],
+      "complexity": "medium",
+      "risk": "medium",
+      "file": "docs/roadmap/tasks/BARC-112.md"
+    },
+    {
+      "id": "BARC-113",
+      "title": "Dogfooding period on BARC's own repository with measured outcomes",
+      "milestone": "M12",
+      "priority": "high",
+      "status": "planned",
+      "dependencies": [
+        "BARC-087",
+        "BARC-090",
+        "BARC-097"
+      ],
+      "optional_dependencies": [],
+      "complexity": "medium",
+      "risk": "low",
+      "file": "docs/roadmap/tasks/BARC-113.md"
+    },
+    {
+      "id": "BARC-114",
+      "title": "1.0 release readiness review",
+      "milestone": "M12",
+      "priority": "critical",
+      "status": "planned",
+      "dependencies": [
+        "BARC-110",
+        "BARC-111",
+        "BARC-112",
+        "BARC-113"
+      ],
+      "optional_dependencies": [],
+      "complexity": "small",
+      "risk": "low",
+      "file": "docs/roadmap/tasks/BARC-114.md"
+    }
+  ]
+}
