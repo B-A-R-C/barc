@@ -6,8 +6,9 @@
 > (non-negative limits, nesting `per_task ≤ per_run ≤ daily ≤ monthly`, token limits, timeouts,
 > `reserve_fraction`, and the rule that enabling a provider requires `per_task` and `monthly` limits).
 > · Implemented: the append-only ledger with reservations ([BARC-043](../roadmap/tasks/BARC-043.md)).
-> · Planned: scopes and limits policy, price tables, funding sources, governor, reports
-> ([BARC-042](../roadmap/tasks/BARC-042.md), [BARC-044](../roadmap/tasks/BARC-044.md) … [BARC-048](../roadmap/tasks/BARC-048.md),
+> · Implemented: budget scopes ([BARC-044](../roadmap/tasks/BARC-044.md)) and price tables ([BARC-042](../roadmap/tasks/BARC-042.md)).
+> · Planned: funding sources, governor, reports, exhaustion defenses
+> ([BARC-045](../roadmap/tasks/BARC-045.md) … [BARC-048](../roadmap/tasks/BARC-048.md),
 > [BARC-093](../roadmap/tasks/BARC-093.md), [BARC-094](../roadmap/tasks/BARC-094.md)). BARC 0.1 spends nothing.
 
 Decision record: [ADR-0011](../decisions/0011-fail-closed-budget-enforcement.md).
@@ -203,14 +204,35 @@ reduced. This prevents a busy discovery schedule from leaving no budget to respo
 
 ## Price tables
 
-[BARC-042](../roadmap/tasks/BARC-042.md). Prices are operator-supplied data, never code:
+> **Status:** Implemented ([BARC-042](../roadmap/tasks/BARC-042.md)): `PriceTableLoader` (`Barc.Configuration.Pricing`),
+> `PriceTable` lookup and `CostEstimator` (`Barc.Core.Budget`). Not yet used for reservations: the metered gateway is
+> [BARC-056](../roadmap/tasks/BARC-056.md).
 
-- versioned file referenced from central policy, with `effective_from` dates per entry;
-- keyed by provider id + model id, with separate input, output and (if applicable) cached-input prices, plus the
-  unit (e.g. per million tokens) and currency;
-- the entry effective at reservation time is used and recorded in the ledger entry, so historical reports stay
-  reproducible when prices change;
-- BARC ships **no** default prices. Example files use clearly fictional values.
+Prices are operator-supplied data, never code. BARC ships **no** prices: the example
+[`examples/policy/prices.yaml`](../../examples/policy/prices.yaml) uses clearly fictitious values, and a test checks that
+production budget and pricing code contains no decimal literals.
+
+- **Operator-only.** The file is referenced by the central policy (`price_table`, resolved relative to the policy
+  file). A table inside the analyzed repository is rejected (`PRC0001`), and repository configuration has no
+  price keys at all. Parsing uses the same hardened YAML pipeline as every BARC file, with a 1 MiB limit.
+- **Format** ([`schemas/barc-prices.v1.schema.json`](../../schemas/barc-prices.v1.schema.json)): `schema_version`,
+  an operator-chosen `version` that is recorded on every estimate, one `currency` for the whole table, and entries
+  keyed by provider, model (opaque, compared ordinally) and billing model. Each entry has prices per million tokens
+  for `input` and `output` (required) and optionally `cached_input`, `cache_write` and `reasoning`, plus an optional
+  `per_request` charge.
+- **Effective intervals** are half-open `[effective_from, effective_until)` in UTC. Timestamps must carry an
+  explicit offset; `effective_until: null` means open-ended. Overlapping intervals for the same key are rejected
+  with the location of the offending entry (`PRC0106`).
+- **Lookup** (`IPriceTable.TryGetPrice`) returns the price in effect, or `Unknown` with a reason: `no-entry`,
+  `not-yet-effective` or `expired`. Callers must treat any unknown as "no spend permitted".
+- **Estimation** (`CostEstimator.Estimate`) produces an `Estimated` `CostRecord` that carries the table version. It is
+  biased against under-estimation:
+  - any unknown quantity in a billable dimension makes the estimate unknown;
+  - a non-zero quantity in a dimension the price does not cover makes it unknown, never zero;
+  - amounts are computed in `decimal` and rounded **up** to 6 decimal places.
+  Reasoning tokens are part of output, so they cost the output price unless the table prices `reasoning`
+  separately; then they use that price and the remaining output the output price.
+- **Audit.** `PriceTable.SourceHash` (SHA-256 of the file) and `Version` identify exactly which prices were used.
 
 ## Funding sources and promotional credits
 

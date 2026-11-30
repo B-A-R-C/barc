@@ -34,7 +34,8 @@ internal static class StrictYaml
     /// <param name="path">The file.</param>
     /// <param name="label">"Configuration", "Policy", … used in messages.</param>
     /// <param name="cancellationToken">A cancellation token.</param>
-    public static async Task<(string? Text, ConfigurationDiagnostic? Error)> ReadFileAsync(string path, string label, CancellationToken cancellationToken)
+    /// <param name="maxBytes">Size limit; defaults to <see cref="MaxSizeBytes"/>.</param>
+    public static async Task<(string? Text, ConfigurationDiagnostic? Error)> ReadFileAsync(string path, string label, CancellationToken cancellationToken, int maxBytes = MaxSizeBytes)
     {
         try
         {
@@ -44,12 +45,12 @@ internal static class StrictYaml
                 return (null, Error(DiagnosticCodes.SourceUnreadable, $"{label} file '{path}' does not exist."));
             }
 
-            if (info.Length > MaxSizeBytes)
+            if (info.Length > maxBytes)
             {
-                return (null, Error(DiagnosticCodes.SourceTooLarge, $"{label} file is {info.Length} bytes; the maximum is {MaxSizeBytes} bytes."));
+                return (null, Error(DiagnosticCodes.SourceTooLarge, $"{label} file is {info.Length} bytes; the maximum is {maxBytes} bytes."));
             }
 
-            return Decode(await File.ReadAllBytesAsync(path, cancellationToken).ConfigureAwait(false), label);
+            return Decode(await File.ReadAllBytesAsync(path, cancellationToken).ConfigureAwait(false), label, maxBytes);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
@@ -60,11 +61,12 @@ internal static class StrictYaml
     /// <summary>Decodes strict UTF-8 (a byte order mark is tolerated).</summary>
     /// <param name="bytes">The bytes.</param>
     /// <param name="label">"Configuration", "Policy", … used in messages.</param>
-    public static (string? Text, ConfigurationDiagnostic? Error) Decode(ReadOnlySpan<byte> bytes, string label)
+    /// <param name="maxBytes">Size limit; defaults to <see cref="MaxSizeBytes"/>.</param>
+    public static (string? Text, ConfigurationDiagnostic? Error) Decode(ReadOnlySpan<byte> bytes, string label, int maxBytes = MaxSizeBytes)
     {
-        if (bytes.Length > MaxSizeBytes)
+        if (bytes.Length > maxBytes)
         {
-            return (null, Error(DiagnosticCodes.SourceTooLarge, $"{label} is {bytes.Length} bytes; the maximum is {MaxSizeBytes} bytes."));
+            return (null, Error(DiagnosticCodes.SourceTooLarge, $"{label} is {bytes.Length} bytes; the maximum is {maxBytes} bytes."));
         }
 
         try
@@ -81,14 +83,15 @@ internal static class StrictYaml
     /// <typeparam name="T">The raw DTO type.</typeparam>
     /// <param name="text">The YAML text.</param>
     /// <param name="label">"Configuration", "Policy", … used in messages.</param>
-    public static StrictYamlResult<T> Parse<T>(string text, string label)
+    /// <param name="maxBytes">Size limit; defaults to <see cref="MaxSizeBytes"/>.</param>
+    public static StrictYamlResult<T> Parse<T>(string text, string label, int maxBytes = MaxSizeBytes)
         where T : class
     {
         ArgumentNullException.ThrowIfNull(text);
         var empty = new Dictionary<string, SourceLocation>();
-        if (text.Length > MaxSizeBytes)
+        if (text.Length > maxBytes)
         {
-            return new(null, empty, [Error(DiagnosticCodes.SourceTooLarge, $"{label} exceeds the maximum size of {MaxSizeBytes} bytes.")]);
+            return new(null, empty, [Error(DiagnosticCodes.SourceTooLarge, $"{label} exceeds the maximum size of {maxBytes} bytes.")]);
         }
 
         var scan = YamlSecurityScanner.Scan(text);

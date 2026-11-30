@@ -3,7 +3,7 @@ id: BARC-042
 title: "Operator price table: versioned, effective-dated, never hardcoded"
 milestone: M4
 priority: critical
-status: planned
+status: done
 dependencies: [BARC-041, BARC-013]
 optional_dependencies: []
 complexity: medium
@@ -77,11 +77,11 @@ type to force callers to handle it.
 
 ## Acceptance criteria
 
-- [ ] Overlapping intervals for the same key are rejected with a located diagnostic.
-- [ ] Lookup at an instant before `effective_from` or at/after `effective_until` returns `Unknown` with reason.
-- [ ] Estimating usage with an unpriced dimension (e.g. reasoning tokens reported but not priced) returns unknown.
-- [ ] Estimates round up and carry the table `version`.
-- [ ] `grep` of `src/` finds no numeric price literals outside tests.
+- [x] Overlapping intervals for the same key are rejected with a located diagnostic.
+- [x] Lookup at an instant before `effective_from` or at/after `effective_until` returns `Unknown` with reason.
+- [x] Estimating usage with an unpriced dimension (e.g. reasoning tokens reported but not priced) returns unknown.
+- [x] Estimates round up and carry the table `version`.
+- [x] `grep` of `src/` finds no numeric price literals outside tests.
 
 ## Required tests
 
@@ -89,6 +89,25 @@ type to force callers to handle it.
 - Overlap, negative price, mixed currency, unknown key, anchors/aliases → errors.
 - Estimation arithmetic with 1 token, 1M tokens and very large counts (no overflow; decimal).
 - Rounding up of sub-micro amounts.
+
+## Implementation notes
+
+- **Reasoning tokens (deviation from the acceptance example).** The criterion used "reasoning tokens reported but
+  not priced" as its example of an unpriced dimension. Under BARC-041's `TokenUsage` contract, reasoning is part of
+  output and is already covered by the output price. Reasoning is therefore charged at the output rate, unless the
+  table sets a separate `reasoning` price, in which case the output is split instead of double-charged. The
+  unpriced-dimension rule applies to input, cached input, cache write and output, and is tested with unpriced
+  cached input.
+- **Unknown quantities** in any billable dimension also make the estimate unknown (`usage-unknown`), consistent with
+  `TokenUsage.Total` being null.
+- **Location.** The example lives at `examples/policy/prices.yaml`, so the example policy's `price_table: ./prices.yaml`
+  resolves; a test loads it through the policy. A table inside the analyzed repository is rejected (`PRC0001`).
+- **Shared reader.** `StrictYaml` gained a size parameter; price tables allow 1 MiB.
+- **Timestamps** must carry an explicit offset (local times would make intervals machine-dependent) and are
+  normalized to UTC. `per_request` defaults to 0.
+- **Overlaps** are rejected by the loader with a located diagnostic, and again by the `PriceTable` constructor as an
+  invariant. `PriceTable.SourceHash` (file SHA-256) and `Version` are available for audit records (BARC-023).
+- **"No numeric price literals"** is enforced by a test over the budget and pricing source directories.
 
 ## Security considerations
 

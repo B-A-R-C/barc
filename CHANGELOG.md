@@ -11,6 +11,10 @@ Bootstrap of the project foundation (milestone M0). Version `0.1.0-alpha.0`; no 
 
 ### Added
 
+- Operator price table (BARC-042): `barc-prices` schema v1 (`schemas/barc-prices.v1.schema.json`), `PriceTableLoader`
+  with `PRC0xxx` diagnostics, `PriceTable` lookup over half-open UTC intervals with explicit unknown reasons, and
+  `CostEstimator`, which rounds up and treats unpriced or unknown usage as unknown, never zero. Fictitious example in
+  `examples/policy/prices.yaml`.
 - Budget scopes (BARC-044): `BudgetPlanner` derives task, run, per-repository UTC day and month scopes (and token
   scopes) with effective limits; proactive work leaves `reserve_fraction` of day and month limits for reactive work;
   `BudgetGate` reserves money and tokens and releases money if tokens are denied; `EffectivePolicy.ToBudgetLimits()`.
