@@ -36,6 +36,7 @@ public sealed class EngineeringTask
     private static readonly HashSet<TaskState> DataBearingStates = [TaskState.Authorized, TaskState.Executing, TaskState.Validating, TaskState.Review];
 
     private readonly List<TaskEvent> _events = [];
+    private readonly List<TaskState> _stateAfterEvent = [];
     private readonly List<TaskTransition> _history = [];
     private readonly List<TaskPlan> _plans = [];
     private readonly List<AuthorizationRecord> _authorizations = [];
@@ -87,6 +88,13 @@ public sealed class EngineeringTask
 
     /// <summary>Gets every event, in order.</summary>
     public IReadOnlyList<TaskEvent> Events => _events;
+
+    /// <summary>Gets the number of events applied.</summary>
+    public int EventCount => _events.Count;
+
+    /// <summary>Returns the task's state immediately after the event at <paramref name="eventIndex"/> was applied.</summary>
+    /// <param name="eventIndex">Zero-based index into <see cref="Events"/>.</param>
+    public TaskState StateAfter(int eventIndex) => _stateAfterEvent[eventIndex];
 
     /// <summary>Gets the ordered history of all state transitions.</summary>
     public IReadOnlyList<TaskTransition> History => _history;
@@ -382,6 +390,7 @@ public sealed class EngineeringTask
         }
 
         _events.Add(taskEvent);
+        _stateAfterEvent.Add(State);
     }
 
     /// <summary>Performs a validated state change and its side effects on attempts and authorization.</summary>

@@ -11,6 +11,9 @@ Bootstrap of the project foundation (milestone M0). Version `0.1.0-alpha.0`; no 
 
 ### Added
 
+- State store (BARC-022): `IStateStore` port and `InMemoryStateStore` in `Barc.Core.Persistence`; new assembly
+  `Barc.Persistence.Sqlite` with WAL, STRICT tables, append-only task event rows, SHA-256-verified migrations,
+  optimistic concurrency and user-only file permissions. New dependency: `Microsoft.Data.Sqlite`.
 - Complete task aggregate (BARC-021): task origin, plan revisions, authorization records bound to plan revision
   and repository snapshot, numbered execution attempts, risk history, and event replay with corruption detection.
 - Finding fingerprint algorithm v1 (BARC-020): `FindingFingerprinter`, `FingerprintInput` and `EvidenceKeys`
@@ -43,7 +46,8 @@ Bootstrap of the project foundation (milestone M0). Version `0.1.0-alpha.0`; no 
 
 - Task lifecycle: `Authorized → Planned` added (plan revised or risk raised invalidates the authorization).
   `EngineeringTask.TransitionTo` no longer enters `Authorized`, `Executing`, `Validating` or `Review`; use the
-  dedicated operations. The constructor now requires a `TaskOrigin`.
+  dedicated operations. The constructor now requires a `TaskOrigin`. `EngineeringTask.EventCount` counts applied
+  events; the persisted version (`1 + EventCount`) belongs to the state store.
 - Configuration validation now compiles path patterns: character classes, braces, backslashes, `**` inside a
   segment, trailing `/` and non-ASCII characters are rejected with `CFG0106`. `working_directory` is validated as
   a literal repository path. The JSON Schema mirrors these rules.

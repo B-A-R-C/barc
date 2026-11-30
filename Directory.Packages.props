@@ -15,6 +15,9 @@
     <!-- Structured logging to stderr (ADR-0009). -->
     <PackageVersion Include="Microsoft.Extensions.Logging" Version="11.0.0" />
     <PackageVersion Include="Microsoft.Extensions.Logging.Console" Version="11.0.0" />
+    <!-- Embedded SQLite state store (ADR-0014, BARC-022). Microsoft-maintained ADO.NET provider; bundles the
+         native SQLite library so behavior is identical on every OS. Used only by Barc.Persistence.Sqlite. -->
+    <PackageVersion Include="Microsoft.Data.Sqlite" Version="11.0.0" />
   </ItemGroup>
   <ItemGroup Label="Test-only dependencies">
     <PackageVersion Include="xunit.v3" Version="4.0.3" />

@@ -488,7 +488,7 @@
       "title": "State store port and SQLite implementation with schema migrations",
       "milestone": "M2",
       "priority": "critical",
-      "status": "planned",
+      "status": "done",
       "dependencies": [
         "BARC-020",
         "BARC-021"

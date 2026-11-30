@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    Test helper: opens a state store, writes inside a transaction and terminates the process abruptly
+    (Environment.FailFast) before committing. Used by SqliteStateStoreTests to prove crash atomicity.
+  -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <IsTestProject>false</IsTestProject>
+    <NoWarn>$(NoWarn);CS1591</NoWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Barc.Persistence.Sqlite\Barc.Persistence.Sqlite.csproj" />
+  </ItemGroup>
+</Project>

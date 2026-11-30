@@ -176,7 +176,7 @@ Tasks on these chains should be staffed first; slippage on them delays the corre
 |---|---|---|---|---|---|---|
 | [BARC-020](tasks/BARC-020.md) ⚑ | Finding fingerprint algorithm v1 | critical | done | [BARC-003](tasks/BARC-003.md), [BARC-011](tasks/BARC-011.md) | medium | medium |
 | [BARC-021](tasks/BARC-021.md) | Task aggregate completion: plans, attempts, authorization records and risk changes | critical | done | [BARC-003](tasks/BARC-003.md) | medium | medium |
-| [BARC-022](tasks/BARC-022.md) ⚑ | State store port and SQLite implementation with schema migrations | critical | planned | [BARC-020](tasks/BARC-020.md), [BARC-021](tasks/BARC-021.md) | large | medium |
+| [BARC-022](tasks/BARC-022.md) ⚑ | State store port and SQLite implementation with schema migrations | critical | done | [BARC-020](tasks/BARC-020.md), [BARC-021](tasks/BARC-021.md) | large | medium |
 | [BARC-023](tasks/BARC-023.md) | Append-only, hash-chained audit log | high | planned | [BARC-022](tasks/BARC-022.md) | medium | medium |
 | [BARC-024](tasks/BARC-024.md) | Run identity, idempotency keys and duplicate-run detection | high | planned | [BARC-022](tasks/BARC-022.md) | medium | medium |
 | [BARC-025](tasks/BARC-025.md) | Step journal for resumable workflows | high | planned | [BARC-022](tasks/BARC-022.md), [BARC-024](tasks/BARC-024.md) | medium | medium |

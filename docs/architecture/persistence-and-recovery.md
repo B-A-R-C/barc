@@ -1,8 +1,10 @@
 # Persistence, idempotency, error handling and recovery
 
-> **Status:** Planned (M2). In 0.1 nothing is persisted; the domain types that will be stored exist in
-> `Barc.Core`. Persistence strategy: [ADR-0014](../decisions/0014-persistence-strategy.md) (Proposed — storage
-> location in hosted CI is an open decision).
+> **Status:** Implemented: the state store port, the SQLite store with migrations, and the in-memory store
+> ([BARC-022](../roadmap/tasks/BARC-022.md)) for findings, tasks and key/values. No CLI command uses it yet
+> ([BARC-029](../roadmap/tasks/BARC-029.md)). Planned: audit log, run identity, step journal, budget ledger.
+> Persistence strategy: [ADR-0014](../decisions/0014-persistence-strategy.md) (Proposed — storage location in hosted
+> CI is an open decision).
 
 ## 1. What is stored
 
@@ -19,10 +21,42 @@ Large artifacts (logs, diffs, reports) are stored as files or CI artifacts and r
 
 ## 2. State store
 
-`IStateStore` (port in `Barc.Core`) with an embedded SQLite implementation ([BARC-022](../roadmap/tasks/BARC-022.md)):
-versioned forward-only migrations, `PRAGMA foreign_keys=ON`, WAL mode, a single writer per store, and
-transactions for every multi-record change. The audit log ([BARC-023](../roadmap/tasks/BARC-023.md)) is append-only;
-each entry stores the SHA-256 of the previous entry so truncation or edits are detectable.
+`IStateStore` (port in `Barc.Core.Persistence`) has two implementations that pass the same contract test suite:
+`SqliteStateStore` (`Barc.Persistence.Sqlite`) and `InMemoryStateStore` (tests and dry runs).
+
+**Unit of work.** All access happens in an `IStateTransaction` that exposes `Tasks`, `Findings` and `Values`
+(namespaced key/values for suppressions and run metadata). Changes become visible only on `CommitAsync`; disposing
+without committing discards everything, including after a conflict. In SQLite every transaction is
+`BEGIN IMMEDIATE`: it takes the write lock up front, so transactions are serialized and two writers never deadlock
+on a lock upgrade; a waiting writer retries for up to 30 seconds.
+
+**Tasks are stored as their events.** One row per `TaskEvent` (`task_events`: kind, actor, reason, timestamp,
+resulting state, JSON payload), plus a `tasks` row with denormalized `state`/`risk` for queries. Loading replays
+the events through `EngineeringTask.Rehydrate`, so a tampered or corrupted history raises
+`CorruptTaskHistoryException` instead of producing a task that violates the lifecycle. Database triggers make
+`task_events` append-only (`UPDATE`/`DELETE` abort).
+
+**Optimistic concurrency.** A stored task's version is `1 + event count`; `0` means "not stored yet". `SaveAsync(task,
+expectedVersion)` creates the task when `expectedVersion` is `0` and otherwise appends the new events only if the
+stored version still equals `expectedVersion`; anything else raises `ConcurrencyConflictException`.
+
+**Schema and migrations.** STRICT tables `tasks`, `task_events`, `findings` (full finding as JSON, indexed by
+fingerprint) and `key_values`. Migrations are numbered SQL files embedded in the assembly
+(`src/Barc.Persistence.Sqlite/Migrations/`) and recorded in `schema_migrations` with their SHA-256. Opening a
+database **refuses to start** if an applied migration's script changed or if the database was migrated by a newer
+BARC version. Migrations are never edited after release; changes are new migrations.
+
+**Location** (`StateStoreLocation`). Precedence: explicit path (the future `--state` option), `BARC_STATE_PATH`,
+then the platform default — `$XDG_STATE_HOME/barc/` or `~/.local/state/barc/` on Linux,
+`~/Library/Application Support/barc/state/` on macOS, `%LOCALAPPDATA%\barc\state\` on Windows — with file name
+`<repository-id>.db`. A path inside the repository working tree is rejected: repository content is untrusted and must
+never contain or reach BARC's state. On Unix the directory is created `0700` and the file `0600`.
+
+**Durability.** WAL journal with `synchronous = FULL`. A test kills a child process in the middle of a transaction
+and verifies that none of its changes are visible and `PRAGMA integrity_check` passes.
+
+The audit log ([BARC-023](../roadmap/tasks/BARC-023.md)) will add a hash chain across all entries so that truncation
+or edits are detectable even by someone who bypasses the triggers.
 
 ## 3. Idempotency
 
