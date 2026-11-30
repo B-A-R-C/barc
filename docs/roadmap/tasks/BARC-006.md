@@ -3,7 +3,7 @@ id: BARC-006
 title: "Continuous integration workflow"
 milestone: M0
 priority: high
-status: in-progress
+status: done
 dependencies: [BARC-002]
 optional_dependencies: []
 complexity: small
@@ -46,8 +46,8 @@ Single job with an OS matrix; formatting checked on Linux only to avoid line-end
 ## Acceptance criteria
 
 - [x] Workflow syntax valid and steps reproduced locally on Linux.
-- [ ] First run green on all three operating systems on GitHub.
-- [ ] CI status required for merging (BARC-009).
+- [x] First run green on all three operating systems on GitHub ([run 46389682613](https://github.com/B-A-R-C/barc/actions/runs/46389682613): 205/205 tests on ubuntu, windows and macos).
+- [ ] CI status required for merging — tracked by BARC-009, not a blocker for this task.
 
 ## Required tests
 
@@ -75,4 +75,4 @@ No secrets; no `pull_request_target`; read-only token; SHA pinning (ADR-0004, AD
 - Security considerations above are addressed or explicitly recorded as follow-up tasks.
 - Documentation listed above is updated and distinguishes implemented from planned behavior.
 - `docs/roadmap/tasks.json`, this file's `status` and `IMPLEMENTATION_STATUS.md` are updated.
-- Status remains `in-progress` until the first green run on GitHub has been observed.
+- Completed: first green run observed on pull request B-A-R-C/barc#1.

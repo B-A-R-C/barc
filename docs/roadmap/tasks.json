@@ -257,7 +257,7 @@
       "title": "Continuous integration workflow",
       "milestone": "M0",
       "priority": "high",
-      "status": "in-progress",
+      "status": "done",
       "dependencies": [
         "BARC-002"
       ],

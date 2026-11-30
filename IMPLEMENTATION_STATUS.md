@@ -13,16 +13,14 @@
 | [BARC-003](docs/roadmap/tasks/BARC-003.md) | `Barc.Core`: task lifecycle with actor rules, finding model, money/cost kinds, provider taxonomy | 81 unit tests |
 | [BARC-004](docs/roadmap/tasks/BARC-004.md) | `Barc.Configuration`: schema v1 loader, hostile-YAML scanner, semantic validator, JSON Schema, examples | 105 tests incl. schema/validator agreement |
 | [BARC-005](docs/roadmap/tasks/BARC-005.md) | `barc --help`, `barc version [--json]`, `barc config validate [--path] [--json]`, exit-code contract | 9 in-process CLI tests |
+| [BARC-006](docs/roadmap/tasks/BARC-006.md) | CI workflow: Linux, Windows, macOS; SHA-pinned actions; locked restore; format check | First GitHub run green on all three OS, 205/205 tests each |
 | [BARC-007](docs/roadmap/tasks/BARC-007.md) | Architecture docs, 16 ADRs, threat model, roadmap M0–M12, 114 task files, `tasks.json` | Repository tests |
 | [BARC-008](docs/roadmap/tasks/BARC-008.md) | Consistency tests: task front matter, sections, dependency graph, index, roadmap rows, links, status lines | 10 repository tests |
-
-**In progress:** [BARC-006](docs/roadmap/tasks/BARC-006.md) — the CI workflow is written and every step was run
-locally on Linux, but its first run on GitHub (Linux, Windows, macOS) has not been observed yet.
 
 **Build and test results (Linux x64, .NET SDK 11.0.100, 2026-11-30):** `dotnet build Barc.slnx -c Release` —
 0 warnings, 0 errors; `dotnet test --solution Barc.slnx -c Release` — **205 passed, 0 failed** (Core 81,
 Configuration 105, CLI 9, Repository 10); `dotnet format --verify-no-changes` clean; locked restore succeeds;
-`barc config validate` accepts BARC's own configuration. Windows and macOS have not been verified yet.
+`barc config validate` accepts BARC's own configuration. CI on GitHub (Linux, Windows, macOS): 205/205 tests on each.
 
 ## 2. What BARC can do today
 
@@ -50,8 +48,8 @@ Configuration 105, CLI 9, Repository 10); `dotnet format --verify-no-changes` cl
 
 ## 4. Outstanding tasks
 
-- **Total:** 114 tasks — 7 `done`, 1 `in-progress`, 106 `planned`. Machine-readable: [docs/roadmap/tasks.json](docs/roadmap/tasks.json).
-- **M0 remaining:** BARC-006 (observe first green CI run), [BARC-009](docs/roadmap/tasks/BARC-009.md) (repository
+- **Total:** 114 tasks — 8 `done`, 106 `planned`. Machine-readable: [docs/roadmap/tasks.json](docs/roadmap/tasks.json).
+- **M0 remaining:** [BARC-009](docs/roadmap/tasks/BARC-009.md) (repository
   protections — needs a maintainer with admin rights), [BARC-010](docs/roadmap/tasks/BARC-010.md) (code of conduct —
   needs an enforcement contact).
 - **Critical path to MVP:** BARC-011 → 020 → 022 → 043 → 044 → 065 → 066 → 067 → 080 → 087 → 088
@@ -68,8 +66,7 @@ Configuration 105, CLI 9, Repository 10); `dotnet format --verify-no-changes` cl
 6. Logging goes to the process console's standard error; in-process callers cannot redirect it (CLI tests capture
    results and diagnostics, not logs).
 7. Exit code `4` (not supported) is defined but not yet emitted by any command.
-8. The CI matrix has not run on GitHub yet; cross-platform behavior is unverified outside Linux.
-9. `SecretPatterns` is a heuristic for configuration values only; it is not a secret scanner (BARC-079).
+8. `SecretPatterns` is a heuristic for configuration values only; it is not a secret scanner (BARC-079).
 
 ## 6. Unresolved decisions requiring human input
 
@@ -87,7 +84,7 @@ Configuration 105, CLI 9, Repository 10); `dotnet format --verify-no-changes` cl
 
 ## 7. Recommended next steps
 
-1. Push and observe CI on all three operating systems; then complete BARC-009 (branch protection with required checks).
+1. Complete BARC-009: protect `main` and require the three CI jobs (CI is green on all of them).
 2. Maintainers review ADRs 0001–0016 and decide D1 and D2.
 3. Start **[BARC-011](docs/roadmap/tasks/BARC-011.md) — glob path matcher**: it is first on the critical path, small
    enough for one session, security-relevant, and unblocks policy (BARC-014), fingerprints (BARC-020) and the

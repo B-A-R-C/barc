@@ -89,7 +89,7 @@ Tasks on these chains should be staffed first; slippage on them delays the corre
 
 **Acceptance criteria:**
 
-- [ ] `dotnet build -c Release` with zero warnings and `dotnet test --solution Barc.slnx` green on Linux (verified locally) and on the CI matrix (pending first GitHub run, BARC-006).
+- [x] `dotnet build -c Release` with zero warnings and `dotnet test --solution Barc.slnx` green on Linux (verified locally) and on the CI matrix (Linux, Windows, macOS: 205/205 on the first GitHub run).
 - [x] `barc config validate` accepts every example and rejects the hostile-input corpus with stable diagnostic codes.
 - [x] Task index is consistent with task files; the dependency graph is acyclic and every link in the documentation resolves (repository tests).
 - [x] Documentation distinguishes implemented and planned behavior on every page.
@@ -103,7 +103,7 @@ Tasks on these chains should be staffed first; slippage on them delays the corre
 | [BARC-003](tasks/BARC-003.md) ⚑ | Core domain skeleton: task lifecycle state machine and finding model | high | done | [BARC-002](tasks/BARC-002.md) | medium | low |
 | [BARC-004](tasks/BARC-004.md) ⚑ | Repository configuration schema v1, loader and validator | high | done | [BARC-002](tasks/BARC-002.md), [BARC-003](tasks/BARC-003.md) | medium | medium |
 | [BARC-005](tasks/BARC-005.md) | CLI skeleton: help, version and config validate | high | done | [BARC-004](tasks/BARC-004.md) | small | low |
-| [BARC-006](tasks/BARC-006.md) | Continuous integration workflow | high | in-progress | [BARC-002](tasks/BARC-002.md) | small | low |
+| [BARC-006](tasks/BARC-006.md) | Continuous integration workflow | high | done | [BARC-002](tasks/BARC-002.md) | small | low |
 | [BARC-007](tasks/BARC-007.md) | Architecture documentation, ADRs, roadmap and task index | high | done | [BARC-001](tasks/BARC-001.md) | large | low |
 | [BARC-008](tasks/BARC-008.md) | Repository consistency tests: task index, dependency graph and documentation links | medium | done | [BARC-007](tasks/BARC-007.md) | small | low |
 | [BARC-009](tasks/BARC-009.md) | Configure repository protections: branch protection, required checks, CODEOWNERS, private vulnerability reporting | high | planned | [BARC-006](tasks/BARC-006.md) | small | low |
