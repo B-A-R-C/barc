@@ -147,6 +147,9 @@ Budgets are enforced fail-closed by the budget ledger and scope planner ([ADR-00
 [budget architecture](../architecture/budget.md#scopes-and-periods)). Each limit combines with central policy by
 **minimum**. A money limit that is set in **no** layer, neither here nor in central policy, is **zero**: no spending
 is permitted in that scope. A token limit set nowhere means no token limit (money limits still apply).
+Central policy may additionally set provider and organization-wide totals shared by all repositories
+([central policy file](#central-policy-file)); repository configuration cannot set or change them, and every call
+must fit them as well. `reserve_fraction` applies to those day and month totals too.
 
 | Key | Type | Default | Constraints |
 |---|---|---|---|
@@ -353,6 +356,7 @@ repository. Without either, the built-in conservative policy applies. Example:
 |---|---|---|---|
 | `schema_version` | integer | **required** | `1` (`POL0100`). |
 | `organization.id` | string | none | 1–100 of `A-Z a-z 0-9 . _ -` (`POL0103`). |
+| `organization.budget.limits.{daily,monthly}` | number ≥ 0 | unset (no organization-wide total) | **Organization-wide totals** per UTC day / month, shared by every repository that uses the same ledger (`organization:<id>/…` scopes). Requires `organization.id` (`POL0101`); `daily` ≤ `monthly` (`POL0108`). Every `budget.limits`, `providers[].budget.limits` and `repositories[].budget.limits` daily/monthly value must not exceed the total for the same period (`POL0112`). |
 | `autonomy.max_auto_authorize` | `none`/`low`/`medium` | `none` | `high`/`critical` rejected (`POL0110`). |
 | `autonomy.allow_execution`, `autonomy.allow_pull_requests` | boolean | `false` | Organization ceilings. |
 | `providers[].id` | identifier | **required** | Unique (`POL0104`, `POL0103`). |
@@ -360,19 +364,20 @@ repository. Without either, the built-in conservative policy applies. Example:
 | `providers[].credential.env` | string | none | Environment variable **name** matching `[A-Z_][A-Z0-9_]*` (`POL0105`). No other credential form exists. |
 | `providers[].models[].id` | string | **required** | Opaque vendor id, 1–128 characters, no whitespace, unique per provider (`POL0103`, `POL0104`). |
 | `providers[].models[].tiers` | list of `economy`/`standard`/`frontier` | **required**, ≥ 1 | Unknown tiers rejected (`POL0102`). |
+| `providers[].budget.limits.{daily,monthly}` | number ≥ 0 | unset (no provider total) | **Provider totals** per UTC day / month across all repositories that share a ledger (`provider:<id>/…` scopes); only calls to that provider count. `daily` ≤ `monthly` (`POL0108`); within organization totals (`POL0112`). |
 | `price_table` | path | none | Resolved relative to the policy file; format defined by [BARC-042](../roadmap/tasks/BARC-042.md) (`POL0111`). |
-| `budget.currency` | ISO 4217 | `USD` | `POL0108`. |
-| `budget.limits.{per_task,per_run,daily,monthly}` | number ≥ 0 | unset (no organization limit) | Must nest (`POL0108`). |
+| `budget.currency` | ISO 4217 | `USD` | Currency of **every** limit in the file, including provider and organization totals (`POL0108`). |
+| `budget.limits.{per_task,per_run,daily,monthly}` | number ≥ 0 | unset (no central cap) | Caps for **each repository on its own**, combined with repository configuration by minimum; not shared totals. Must nest (`POL0108`); within organization totals (`POL0112`). |
 | `network.allowed_hosts` | list of host names | `[]` | Exact lowercase DNS names; no scheme, port, path or wildcard (`POL0106`). |
 | `repositories[].match` | path pattern over `owner/name` | **required** | [Path pattern](#path-patterns) syntax (`POL0109`). |
-| `repositories[].budget.limits` | limits | none | May only lower organization limits (`POL0107`). |
+| `repositories[].budget.limits` | limits | none | May only lower the central `budget.limits` caps (`POL0107`); within organization totals (`POL0112`). Overrides cannot change provider or organization totals, which other repositories share. |
 | `repositories[].autonomy` | autonomy | none | May only narrow (`POL0107`). |
 
 | Code | Meaning |
 |---|---|
 | `POL0001` | Policy file is inside the analyzed repository (symbolic links resolved). |
 | `POL0100` | `schema_version` missing or unsupported. |
-| `POL0101` | Required value missing. |
+| `POL0101` | Required value missing (including `organization.id` when `organization.budget` is set). |
 | `POL0102` | Value is not one of the permitted identifiers (including unknown tiers). |
 | `POL0103` | Malformed identifier (organization, provider, model). |
 | `POL0104` | Duplicate identifier or host. |
@@ -383,6 +388,7 @@ repository. Without either, the built-in conservative policy applies. Example:
 | `POL0109` | Invalid repository pattern. |
 | `POL0110` | Automatic authorization above `medium`. |
 | `POL0111` | Invalid file reference. |
+| `POL0112` | A central, provider or override day/month limit exceeds the organization-wide total for the same period. |
 
 Combining with repository configuration ([BARC-014](../roadmap/tasks/BARC-014.md)) narrows requests with warnings, and only
 currency mismatches are errors:
@@ -407,6 +413,10 @@ branch ([ADR-0006](../decisions/0006-central-policy-precedence.md)).
 ## Evolution
 
 Within schema version 1 only backward-compatible additions are made (new optional keys with safe defaults).
+`organization.budget` and `providers[].budget` in the central policy are such additions: they are optional, unset
+means "no shared total" (exactly the behavior before they existed), and policies that do not use them keep the
+same content hash. They therefore did **not** bump the policy `schema_version`. An older BARC rejects a policy that
+uses them (unknown key), which fails closed.
 Because unknown keys are errors, a file using a key introduced in a newer BARC fails on an older BARC with
 `CFG0007` instead of being misread. Incompatible changes require `schema_version: 2` and a migration path
 ([BARC-016](../roadmap/tasks/BARC-016.md), [release and versioning](../governance/release-and-versioning.md)).

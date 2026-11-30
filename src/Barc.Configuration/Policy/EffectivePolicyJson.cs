@@ -52,6 +52,7 @@ public static class EffectivePolicyJson
                 }
 
                 w.WriteEndArray();
+                Shared(w, "budget_limits", provider.Limits);
                 w.WriteEndObject();
             }
 
@@ -71,7 +72,7 @@ public static class EffectivePolicyJson
             Value(w, "currency", policy.Limits.Currency, v => w.WriteStringValue(v));
             foreach (var (key, limit) in new[] { ("per_task", policy.Limits.PerTask), ("per_run", policy.Limits.PerRun), ("daily", policy.Limits.Daily), ("monthly", policy.Limits.Monthly) })
             {
-                Value(w, key, limit, v => w.WriteStringValue((v.Amount / 1.0000000000000000000000000000m).ToString(CultureInfo.InvariantCulture)));
+                Value(w, key, limit, v => w.WriteStringValue(Amount(v)));
             }
 
             Value(w, "tokens_per_task", policy.TokensPerTask, v => Nullable(w, v));
@@ -80,6 +81,19 @@ public static class EffectivePolicyJson
             Value(w, "run_timeout", policy.RunTimeout, v => w.WriteStringValue(v.ToString("c", CultureInfo.InvariantCulture)));
             Value(w, "max_concurrent_tasks", policy.MaxConcurrentTasks, v => w.WriteNumberValue(v));
             Value(w, "reserve_fraction", policy.ReserveFraction, v => w.WriteStringValue(v.ToString(CultureInfo.InvariantCulture)));
+            w.WritePropertyName("organization");
+            if (policy.OrganizationBudget is { } organization)
+            {
+                w.WriteStartObject();
+                Value(w, "id", organization.Id, v => w.WriteStringValue(v));
+                Shared(w, "limits", organization.Limits);
+                w.WriteEndObject();
+            }
+            else
+            {
+                w.WriteNullValue();
+            }
+
             w.WriteEndObject();
 
             w.WritePropertyName("paths");
@@ -147,6 +161,28 @@ public static class EffectivePolicyJson
         w.WriteString("source", effective.Source.ToString());
         w.WriteEndObject();
     }
+
+    /// <summary>Writes shared day and month totals; an unset period is <c>null</c> (no shared limit, no scope).</summary>
+    private static void Shared(Utf8JsonWriter w, string name, EffectivePeriodLimits limits)
+    {
+        w.WritePropertyName(name);
+        w.WriteStartObject();
+        foreach (var (key, limit) in new[] { ("daily", limits.Daily), ("monthly", limits.Monthly) })
+        {
+            if (limit is { } l)
+            {
+                Value(w, key, l, v => w.WriteStringValue(Amount(v)));
+            }
+            else
+            {
+                w.WriteNull(key);
+            }
+        }
+
+        w.WriteEndObject();
+    }
+
+    private static string Amount(Core.Budget.Money money) => (money.Amount / 1.0000000000000000000000000000m).ToString(CultureInfo.InvariantCulture);
 
     private static void Model(Utf8JsonWriter w, string name, EffectiveModelSelection selection)
     {

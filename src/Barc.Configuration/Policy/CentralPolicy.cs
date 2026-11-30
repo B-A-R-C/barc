@@ -1,4 +1,5 @@
 using Barc.Configuration.Model;
+using Barc.Core.Budget;
 using Barc.Core.Domain;
 using Barc.Core.Paths;
 using Barc.Core.Providers;
@@ -51,11 +52,18 @@ public sealed record PolicyModel(string Id, IReadOnlyList<ModelTier> Tiers);
 /// <param name="Billing">How usage is paid for.</param>
 /// <param name="CredentialEnvironmentVariable">The <em>name</em> of the environment variable holding the credential.</param>
 /// <param name="Models">Allowed models with their tiers.</param>
-public sealed record PolicyProvider(string Id, ProviderKind Kind, BillingModel Billing, string? CredentialEnvironmentVariable, IReadOnlyList<PolicyModel> Models);
+public sealed record PolicyProvider(string Id, ProviderKind Kind, BillingModel Billing, string? CredentialEnvironmentVariable, IReadOnlyList<PolicyModel> Models)
+{
+    /// <summary>
+    /// Gets the provider's shared day and month totals (<c>providers[].budget.limits</c>) in the policy currency, across
+    /// every repository that shares a ledger. Unset periods have no provider-level limit.
+    /// </summary>
+    public PeriodLimits Limits { get; init; } = PeriodLimits.None;
+}
 
-/// <summary>Organization budget.</summary>
-/// <param name="Currency">Currency of all limits.</param>
-/// <param name="Limits">Organization-level limits; unset means "no organization-level limit".</param>
+/// <summary>The central <c>budget</c> block.</summary>
+/// <param name="Currency">Currency of every limit in the policy, including provider and organization totals.</param>
+/// <param name="Limits">Caps that apply to <em>each</em> repository on its own (not a shared total); unset means "no central cap".</param>
 public sealed record PolicyBudget(string Currency, MoneyLimits Limits);
 
 /// <summary>A narrowing override for repositories whose <c>owner/name</c> matches <see cref="Match"/>.</summary>
@@ -81,6 +89,13 @@ public sealed record CentralPolicy
 
     /// <summary>Gets the autonomy ceilings.</summary>
     public required PolicyAutonomy Autonomy { get; init; }
+
+    /// <summary>
+    /// Gets the organization-wide day and month totals (<c>organization.budget.limits</c>), shared by every repository
+    /// that uses the same ledger. Only set together with <see cref="OrganizationId"/>; unset periods have no
+    /// organization-wide limit.
+    /// </summary>
+    public PeriodLimits OrganizationLimits { get; init; } = PeriodLimits.None;
 
     /// <summary>Gets the allowed providers.</summary>
     public required IReadOnlyList<PolicyProvider> Providers { get; init; }
@@ -116,6 +131,7 @@ public sealed record CentralPolicy
         SchemaVersion = 1,
         Source = PolicySource.BuiltIn,
         OrganizationId = null,
+        OrganizationLimits = PeriodLimits.None,
         Autonomy = new PolicyAutonomy(null, AllowExecution: false, AllowPullRequests: false),
         Providers = [],
         PriceTableReference = null,

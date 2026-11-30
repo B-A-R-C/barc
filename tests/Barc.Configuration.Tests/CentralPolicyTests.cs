@@ -78,6 +78,10 @@ public sealed class CentralPolicyTests : IDisposable
         "schema_version: 1\nproviders:\n  - { id: a, kind: direct-api, billing: api-usage, models: [{ id: m, tiers: [premium] }] }\n",
         "schema_version: 1\nnetwork: { allowed_hosts: [\"https://api.example.com\"] }\n",
         "schema_version: 1\nbudget: { limits: { daily: -1 } }\n",
+        "schema_version: 1\norganization: { budget: { limits: { monthly: 10 } } }\n",
+        "schema_version: 1\norganization: { id: org, budget: { limits: { per_run: 1 } } }\n",
+        "schema_version: 1\nproviders:\n  - { id: a, kind: direct-api, billing: api-usage, budget: { limits: { monthly: -5 } } }\n",
+        "schema_version: 1\nproviders:\n  - { id: a, kind: direct-api, billing: api-usage, budget: { limits: { per_task: 1 } } }\n",
     ];
 
     [Theory]
@@ -163,6 +167,85 @@ public sealed class CentralPolicyTests : IDisposable
     [Fact]
     public void Budget_limits_must_nest() =>
         SingleError(Load("schema_version: 1\nbudget: { limits: { per_run: 20, daily: 10 } }\n"), DiagnosticCodes.PolicyInvalidBudget);
+
+    // ---- provider and organization totals (additive v1 keys) ------------------------------------------------------
+
+    [Fact]
+    public async Task The_example_policy_defines_provider_and_organization_totals()
+    {
+        var policy = (await CentralPolicyLoader.LoadAsync(new PolicySource(PolicySourceKind.CommandLine, ExamplePath), repositoryRoot: null, Token)).Policy!;
+        Assert.Equal((100m, 1000m), (policy.OrganizationLimits.Daily!.Value.Amount, policy.OrganizationLimits.Monthly!.Value.Amount));
+        Assert.Equal("USD", policy.OrganizationLimits.Monthly.Value.Currency);
+        Assert.Equal((null, 600m), (policy.Providers[0].Limits.Daily, policy.Providers[0].Limits.Monthly!.Value.Amount));
+        Assert.False(policy.Providers[1].Limits.IsSet);
+    }
+
+    [Fact]
+    public void Totals_are_unset_unless_configured()
+    {
+        var policy = Load("schema_version: 1\norganization: { id: org }\nproviders:\n  - { id: a, kind: direct-api, billing: api-usage }\n").Policy!;
+        Assert.False(policy.OrganizationLimits.IsSet);
+        Assert.False(policy.Providers[0].Limits.IsSet);
+        Assert.False(CentralPolicy.BuiltIn.OrganizationLimits.IsSet);
+    }
+
+    [Fact]
+    public void An_organization_total_requires_an_organization_id() =>
+        Assert.Equal("organization.id", SingleError(Load("schema_version: 1\norganization: { budget: { limits: { monthly: 10 } } }\n"), DiagnosticCodes.PolicyRequiredValueMissing).Path);
+
+    [Theory]
+    [InlineData("organization: { id: org, budget: { limits: { daily: 20, monthly: 10 } } }\n", "organization.budget.limits.daily")]
+    [InlineData("organization: { id: org, budget: { limits: { monthly: -1 } } }\n", "organization.budget.limits.monthly")]
+    [InlineData("providers:\n  - { id: a, kind: direct-api, billing: api-usage, budget: { limits: { daily: 20, monthly: 10 } } }\n", "providers[0].budget.limits.daily")]
+    public void Totals_must_be_non_negative_and_nest(string body, string path) =>
+        Assert.Equal(path, SingleError(Load("schema_version: 1\n" + body), DiagnosticCodes.PolicyInvalidBudget).Path);
+
+    [Theory]
+    [InlineData("providers:\n  - { id: a, kind: direct-api, billing: api-usage, budget: { limits: { monthly: 1001 } } }\n", "providers[0].budget.limits.monthly")]
+    [InlineData("providers:\n  - { id: a, kind: direct-api, billing: api-usage, budget: { limits: { daily: 101 } } }\n", "providers[0].budget.limits.daily")]
+    [InlineData("budget: { limits: { daily: 150 } }\n", "budget.limits.daily")]
+    [InlineData("repositories:\n  - { match: 'org/*', budget: { limits: { monthly: 2000 } } }\n", "repositories[0].budget.limits.monthly")]
+    public void Limits_may_not_exceed_the_organization_total(string body, string path) =>
+        Assert.Equal(path, SingleError(Load("schema_version: 1\norganization: { id: org, budget: { limits: { daily: 100, monthly: 1000 } } }\n" + body), DiagnosticCodes.PolicyBudgetExceedsOrganization).Path);
+
+    [Fact]
+    public void Limits_equal_to_the_organization_total_are_valid() =>
+        Assert.True(Load("schema_version: 1\norganization: { id: org, budget: { limits: { monthly: 1000 } } }\nbudget: { limits: { monthly: 1000 } }\nproviders:\n  - { id: a, kind: direct-api, billing: api-usage, budget: { limits: { monthly: 1000 } } }\n").IsValid);
+
+    [Fact]
+    public void The_content_hash_of_a_policy_without_totals_is_unchanged_by_the_new_keys()
+    {
+        // Computed before provider and organization totals existed: audit records stay comparable across the upgrade.
+        var policy = Load("""
+            schema_version: 1
+            organization: { id: example-org }
+            providers:
+              - { id: anthropic, kind: direct-api, billing: api-usage, credential: { env: ANTHROPIC_API_KEY }, models: [{ id: m, tiers: [standard] }] }
+            budget: { currency: USD, limits: { per_run: 10, daily: 25, monthly: 300 } }
+            repositories:
+              - { match: "example-org/payments-*", budget: { limits: { monthly: 50 } } }
+            """).Policy!;
+        Assert.Equal("sha256:385d9442a70dca66b00ef401a30e6bac9cc005806f1359ef8f70cc76699939a1", policy.ContentHash);
+    }
+
+    [Theory]
+    [InlineData("organization: { id: org, budget: { limits: { monthly: 1000 } } }\nproviders:\n  - { id: a, kind: direct-api, billing: api-usage }\n")]
+    [InlineData("organization: { id: org }\nproviders:\n  - { id: a, kind: direct-api, billing: api-usage, budget: { limits: { monthly: 1000 } } }\n")]
+    public void Totals_are_part_of_the_content_hash(string body)
+    {
+        const string Base = "organization: { id: org }\nproviders:\n  - { id: a, kind: direct-api, billing: api-usage }\n";
+        var without = Load("schema_version: 1\n" + Base).Policy!;
+        var with = Load("schema_version: 1\n" + body).Policy!;
+        var respelled = Load("schema_version: 1\n" + body.Replace("1000", "1000.00", StringComparison.Ordinal)).Policy!;
+        Assert.NotEqual(without.ContentHash, with.ContentHash);
+        Assert.Equal(with.ContentHash, respelled.ContentHash);
+    }
+
+    [Fact]
+    public void Organization_and_provider_totals_hash_differently() =>
+        Assert.NotEqual(
+            Load("schema_version: 1\norganization: { id: org, budget: { limits: { monthly: 5 } } }\nproviders:\n  - { id: a, kind: direct-api, billing: api-usage }\n").Policy!.ContentHash,
+            Load("schema_version: 1\norganization: { id: org }\nproviders:\n  - { id: a, kind: direct-api, billing: api-usage, budget: { limits: { monthly: 5 } } }\n").Policy!.ContentHash);
 
     [Fact]
     public void Missing_sections_default_to_the_conservative_values()

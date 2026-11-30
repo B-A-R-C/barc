@@ -11,6 +11,10 @@ Bootstrap of the project foundation (milestone M0). Version `0.1.0-alpha.0`; no 
 
 ### Added
 
+- Provider and organization budget scopes (BARC-044 follow-up): optional central-policy keys
+  `providers[].budget.limits.{daily,monthly}` and `organization.budget.limits.{daily,monthly}` (additive, no schema
+  version bump; content hashes of policies without them are unchanged); `provider:<id>/…` and `organization:<id>/…`
+  UTC day and month scopes planned only when configured; `BudgetContext.ProviderId`; `POL0112`.
 - Budget scopes (BARC-044): `BudgetPlanner` derives task, run, per-repository UTC day and month scopes (and token
   scopes) with effective limits; proactive work leaves `reserve_fraction` of day and month limits for reactive work;
   `BudgetGate` reserves money and tokens and releases money if tokens are denied; `EffectivePolicy.ToBudgetLimits()`.

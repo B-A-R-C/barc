@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
   "repository": "example-org/fast-collections",
-  "central_policy_hash": "sha256:6c73f6cc1584f80df5e6a415a15b0fb56cbb60674b875112b094657f8e626e1e",
+  "central_policy_hash": "sha256:200341f693d0a9f489144c52748cefb07c955a5313e04a49d4402bcf71c22a78",
   "discovery": {
     "value": true,
     "source": "Repository:capabilities.discovery"
@@ -52,7 +52,14 @@
             "frontier"
           ]
         }
-      ]
+      ],
+      "budget_limits": {
+        "daily": null,
+        "monthly": {
+          "value": "600",
+          "source": "Central:providers[0].budget.limits.monthly"
+        }
+      }
     }
   ],
   "models": {
@@ -119,6 +126,22 @@
     "reserve_fraction": {
       "value": "0.25",
       "source": "Repository:budget.reserve_fraction"
+    },
+    "organization": {
+      "id": {
+        "value": "example-org",
+        "source": "Central:organization.id"
+      },
+      "limits": {
+        "daily": {
+          "value": "100",
+          "source": "Central:organization.budget.limits.daily"
+        },
+        "monthly": {
+          "value": "1000",
+          "source": "Central:organization.budget.limits.monthly"
+        }
+      }
     }
   },
   "paths": {

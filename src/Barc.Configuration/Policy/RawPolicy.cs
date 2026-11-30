@@ -30,6 +30,20 @@ internal sealed class RawPolicy
 internal sealed class RawOrganization
 {
     public string? Id { get; set; }
+
+    public RawPeriodBudget? Budget { get; set; }
+}
+
+internal sealed class RawPeriodBudget
+{
+    public RawPeriodLimits? Limits { get; set; }
+}
+
+internal sealed class RawPeriodLimits
+{
+    public decimal? Daily { get; set; }
+
+    public decimal? Monthly { get; set; }
 }
 
 internal sealed class RawAutonomy
@@ -52,6 +66,8 @@ internal sealed class RawPolicyProvider
     public RawCredential? Credential { get; set; }
 
     public List<RawPolicyModel>? Models { get; set; }
+
+    public RawPeriodBudget? Budget { get; set; }
 }
 
 internal sealed class RawCredential

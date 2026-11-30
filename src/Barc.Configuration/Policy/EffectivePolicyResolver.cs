@@ -29,6 +29,8 @@ public sealed record EffectivePolicyResult(EffectivePolicy? Policy, IReadOnlyLis
 /// <item>Required approvals: maximum. Automatic authorization: minimum of repository, central and the built-in ceiling.</item>
 /// <item>Risk rules: union (rules can only raise risk).</item>
 /// <item>Central per-repository overrides that match the repository identity apply as an extra narrowing layer.</item>
+/// <item>Provider and organization totals (shared across repositories) come from central policy only and are copied
+/// with their provenance; unset means no shared limit.</item>
 /// <item>On ties, provenance names the most authoritative layer (built-in, central, override, repository).</item>
 /// </list>
 /// <para>Requests the central policy forbids are narrowed with a <c>POL1xxx</c> warning; a currency mismatch is an error.</para>
@@ -115,7 +117,14 @@ public static class EffectivePolicyResolver
                 continue;
             }
 
-            providers.Add(new EffectiveProvider(allowed.Id, allowed.Kind, allowed.Billing, allowed.CredentialEnvironmentVariable, allowed.Models));
+            var index = central.Providers.Select((p, n) => (p, n)).First(x => ReferenceEquals(x.p, allowed)).n;
+            providers.Add(new EffectiveProvider(
+                allowed.Id,
+                allowed.Kind,
+                allowed.Billing,
+                allowed.CredentialEnvironmentVariable,
+                allowed.Models,
+                Shared(allowed.Limits, central.Budget.Currency, $"providers[{index}].budget.limits")));
         }
 
         EffectiveModelSelection Select(ModelSelection selection, string path)
@@ -168,6 +177,12 @@ public static class EffectivePolicyResolver
             return result;
         }
 
+        var organizationBudget = central.OrganizationId is { } organizationId && central.OrganizationLimits.IsSet
+            ? new EffectiveOrganizationBudget(
+                new Effective<string>(organizationId, new Provenance(PolicyLayer.Central, "organization.id")),
+                Shared(central.OrganizationLimits, currency, "organization.budget.limits"))
+            : null;
+
         var limits = new EffectiveMoneyLimits(
             new Effective<string>(currency, new Provenance(PolicyLayer.Central, "budget.currency")),
             Limit("per_task", l => l.PerTask),
@@ -216,6 +231,7 @@ public static class EffectivePolicyResolver
             DefaultModel = defaultModel,
             ActivityModels = activityModels,
             Limits = limits,
+            OrganizationBudget = organizationBudget,
             TokensPerTask = new(repository.Budget.Tokens.PerTask, new Provenance(PolicyLayer.Repository, "budget.tokens.per_task")),
             TokensPerRun = new(repository.Budget.Tokens.PerRun, new Provenance(PolicyLayer.Repository, "budget.tokens.per_run")),
             TaskTimeout = new(repository.Budget.Execution.TaskTimeout, new Provenance(PolicyLayer.Repository, "budget.execution.task_timeout")),
@@ -253,6 +269,16 @@ public static class EffectivePolicyResolver
         var last = candidates.OrderBy(c => c.Layer).Last();
         return new(true, new Provenance(last.Layer, last.Path));
     }
+
+    /// <summary>
+    /// Provider and organization totals are shared by every repository on a ledger, so only central policy sets them and
+    /// there is nothing to combine: neither an override nor <c>.barc/config.yaml</c> may lower a total others share.
+    /// </summary>
+    private static EffectivePeriodLimits Shared(PeriodLimits shared, string currency, string path) => shared.IsSet
+        ? new EffectivePeriodLimits(
+            shared.Daily is { } d ? new Effective<Money>(new Money(d.Amount, currency), new Provenance(PolicyLayer.Central, $"{path}.daily")) : null,
+            shared.Monthly is { } m ? new Effective<Money>(new Money(m.Amount, currency), new Provenance(PolicyLayer.Central, $"{path}.monthly")) : null)
+        : EffectivePeriodLimits.None;
 
     /// <summary>Minimum of the set amounts; ties resolve to the most authoritative layer; nothing set means zero.</summary>
     private static Effective<Money> MinMoney(IReadOnlyList<(PolicyLayer Layer, string Path, Money? Value)> candidates, string currency, string key)

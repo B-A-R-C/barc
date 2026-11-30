@@ -23,7 +23,7 @@
 | [BARC-043](docs/roadmap/tasks/BARC-043.md) | Append-only budget ledger: reserve/commit/release, overrun blocking, expired leases count as spent, operator-only initialize/release-expired/acknowledge/adjust, idempotent operations, in-memory and SQLite storage | Shared contract suite on both storages; 100 concurrent reservations vs. room for 10 → exactly 10; reopen; lost store; append-only triggers |
 | [BARC-013](docs/roadmap/tasks/BARC-013.md) | Central operator policy: `barc-policy.yaml` schema v1, explicit source only (`--policy`, `BARC_POLICY_FILE`), built-in conservative default, rejection inside the repository (symlinks resolved), credential references by env name only, narrowing-only overrides, canonical content hash; `barc policy validate`; shared `StrictYaml` reader | Policy loader, precedence, no-implicit-lookup, symlink, hash and CLI tests; example ↔ JSON Schema conformance |
 | [BARC-014](docs/roadmap/tasks/BARC-014.md) | Effective policy = built-in ∩ central ∩ repository with per-value provenance, narrowing warnings (`POL1xxx`), currency-mismatch error, per-repository overrides matched on a controller-supplied identity; JSON rendering | Table tests per dimension; 1,000-combination property test; golden snapshot of the examples |
-| [BARC-044](docs/roadmap/tasks/BARC-044.md) | Budget scopes: `BudgetPlanner` (task, run, per-repository UTC day and month; token scopes), reserve fraction for proactive work, `BudgetGate` reserving money and tokens atomically from the caller's view; `EffectivePolicy.ToBudgetLimits()` | UTC boundary, leap-day and offset tests; layer-intersection table; fail-closed and reserve-fraction tests against the ledger |
+| [BARC-044](docs/roadmap/tasks/BARC-044.md) | Budget scopes: `BudgetPlanner` (task, run, per-repository UTC day and month; provider and organization totals when central policy sets them; token scopes), reserve fraction for proactive work, `BudgetGate` reserving money and tokens atomically from the caller's view; `EffectivePolicy.ToBudgetLimits()` | UTC boundary, leap-day and offset tests; layer-intersection table; fail-closed and reserve-fraction tests against the ledger; provider-only and cross-repository organization totals |
 | [BARC-008](docs/roadmap/tasks/BARC-008.md) | Consistency tests: task front matter, sections, dependency graph, index, roadmap rows, links, status lines | 10 repository tests |
 
 **Build and test results (Linux x64, .NET SDK 11.0.100, 2026-11-30):** `dotnet build Barc.slnx -c Release` —
@@ -92,8 +92,8 @@ Configuration 105, CLI 9, Repository 10); `dotnet format --verify-no-changes` cl
 6. Logging goes to the process console's standard error; in-process callers cannot redirect it (CLI tests capture
    results and diagnostics, not logs).
 7. Exit code `4` (not supported) is defined but not yet emitted by any command.
-8. Budget scopes in schema v1 are task, run, day and month (per repository). Provider-level and organization-wide
-   budgets need new central-policy keys and are not implemented.
+8. Provider and organization budget totals (central `providers[].budget`, `organization.budget`) aggregate only
+   across repositories that share one ledger (state store); separate state stores keep separate totals.
 9. `SecretPatterns` is a heuristic for configuration values only; it is not a secret scanner (BARC-079).
 
 ## 6. Unresolved decisions requiring human input

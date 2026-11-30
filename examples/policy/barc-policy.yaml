@@ -5,6 +5,8 @@ schema_version: 1
 
 organization:
   id: example-org
+  budget:                        # optional organization-wide totals, shared by every repository on one ledger
+    limits: { daily: 100, monthly: 1000 }
 
 autonomy:
   max_auto_authorize: low        # none | low | medium (high and critical always need a human)
@@ -16,6 +18,7 @@ providers:
     kind: direct-api
     billing: api-usage
     credential: { env: ANTHROPIC_API_KEY }   # the variable NAME only; the secret never appears in this file
+    budget: { limits: { monthly: 600 } }     # optional: total for this provider across all repositories
     models:
       # PLACEHOLDER model ids: replace with current ids from the vendor's documentation.
       - { id: example-anthropic-model-small, tiers: [economy] }
@@ -30,8 +33,8 @@ providers:
 price_table: ./prices.yaml       # resolved relative to this file; format defined by BARC-042
 
 budget:
-  currency: USD
-  limits:
+  currency: USD                  # currency of every limit in this file
+  limits:                        # caps for EACH repository on its own (not shared totals)
     per_run: 10
     daily: 25
     monthly: 300
