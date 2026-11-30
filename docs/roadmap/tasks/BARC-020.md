@@ -3,7 +3,7 @@ id: BARC-020
 title: "Finding fingerprint algorithm v1"
 milestone: M2
 priority: critical
-status: planned
+status: done
 dependencies: [BARC-003, BARC-011]
 optional_dependencies: []
 complexity: medium
@@ -34,8 +34,8 @@ Specify and implement fingerprint algorithm v1, deterministic across platforms a
      **line numbers are never included**;
    - `EvidenceKey` — producer-supplied stable key (e.g. normalized code token hash, dependency id + version range);
      producers must document how they derive it.
-3. Canonicalization: UTF-8 JSON with fixed property order, no whitespace, strings NFC-normalized, symbol names
-   trimmed; `SHA-256` over the bytes; lowercase hex.
+3. Canonicalization: UTF-8 JSON with fixed property order, no whitespace, symbol names trimmed; `SHA-256` over
+   the bytes; lowercase hex. *Amended during implementation: no NFC normalization (see "Implementation notes").*
 4. A `FingerprintInput` for AI-produced findings must use an `EvidenceKey` derived from verified evidence
    (cited code excerpt normalized by whitespace collapse), not from model prose, so rephrasing does not create a
    new identity.
@@ -61,16 +61,30 @@ Implement canonical JSON by hand with `Utf8JsonWriter` and explicit ordering (no
 
 ## Acceptance criteria
 
-- [ ] Golden vectors (≥ 15) pass on Linux, Windows and macOS CI.
-- [ ] Moving a finding to a different line in the same file/symbol yields the same fingerprint.
-- [ ] Changing producer, category, path, symbol or evidence key yields a different fingerprint.
-- [ ] CRLF vs LF and trailing-whitespace differences in code excerpts yield the same evidence key.
-- [ ] Decomposed vs composed Unicode paths yield the same fingerprint.
-- [ ] Output always parses with `FindingFingerprint.Parse`.
+- [x] Golden vectors (≥ 15) pass on Linux, Windows and macOS CI.
+- [x] Moving a finding to a different line in the same file/symbol yields the same fingerprint.
+- [x] Changing producer, category, path, symbol or evidence key yields a different fingerprint.
+- [x] CRLF vs LF and trailing-whitespace differences in code excerpts yield the same evidence key.
+- [x] ~~Decomposed vs composed Unicode paths yield the same fingerprint.~~ Amended: they are distinct git paths and yield distinct fingerprints, consistently with BARC-011 (tested).
+- [x] Output always parses with `FindingFingerprint.Parse`.
 
 ## Required tests
 
 - Golden vector theory; invariance tests for each normalization; sensitivity tests for each component.
+
+## Implementation notes
+
+- **No Unicode normalization (deviation from requirement 3).** Under `InvariantGlobalization` .NET cannot
+  normalize (`Normalize` is a no-op), and git treats composed and decomposed names as different paths. v1 hashes
+  strings exactly as given, consistently with `RepositoryPath` ([BARC-011](BARC-011.md)).
+- **Hand-written canonical encoder.** Minimal escaping (`"`, `\`, U+0000–U+001F) and raw UTF-8 otherwise, instead of
+  `Utf8JsonWriter`, whose escaping policy could change with a runtime upgrade and silently alter v1 values.
+  Unpaired surrogates are rejected instead of collapsing to U+FFFD.
+- **Independent golden vectors.** `FingerprintGoldenVectors.json` (17 fingerprints, 7 excerpt keys, 5 parts keys) was
+  produced by a separate Python implementation written from the specification; the C# implementation matched all
+  vectors on first run.
+- **Whitespace** is the fixed ASCII set (space, tab, CR, LF, FF, VT), not `char.IsWhiteSpace`, so that the
+  definition is portable across languages and runtime versions.
 
 ## Security considerations
 

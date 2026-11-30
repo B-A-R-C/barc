@@ -9,6 +9,7 @@
   </ItemGroup>
   <ItemGroup>
     <None Include="Paths/glob-conformance.txt" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="Findings/FingerprintGoldenVectors.json" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
   <ItemGroup>
     <Using Include="Xunit" />

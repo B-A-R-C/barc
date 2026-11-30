@@ -8,9 +8,9 @@ namespace Barc.Core.Findings;
 /// <remarks>
 /// <para>Format: <c>fp&lt;version&gt;:&lt;64 lowercase hex characters&gt;</c>, e.g. <c>fp1:9f86…</c>.</para>
 /// <para>
-/// The bootstrap defines only the value type and its format. The fingerprint algorithm (which inputs are
-/// normalized and hashed) is specified in docs/architecture/discovery-and-planning.md and implemented by
-/// task BARC-021. The version prefix allows the algorithm to evolve without silently colliding with old values.
+/// This type is only the value and its format. Values are produced by <see cref="FindingFingerprinter"/> (algorithm
+/// v1, specified in docs/architecture/discovery-and-planning.md). The version prefix allows the algorithm to evolve
+/// without silently colliding with old values.
 /// </para>
 /// </remarks>
 public readonly partial record struct FindingFingerprint

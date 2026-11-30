@@ -459,7 +459,7 @@
       "title": "Finding fingerprint algorithm v1",
       "milestone": "M2",
       "priority": "critical",
-      "status": "planned",
+      "status": "done",
       "dependencies": [
         "BARC-003",
         "BARC-011"

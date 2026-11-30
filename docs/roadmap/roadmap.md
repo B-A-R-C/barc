@@ -174,7 +174,7 @@ Tasks on these chains should be staffed first; slippage on them delays the corre
 
 | Task | Title | Priority | Status | Blocked by | Complexity | Risk |
 |---|---|---|---|---|---|---|
-| [BARC-020](tasks/BARC-020.md) ⚑ | Finding fingerprint algorithm v1 | critical | planned | [BARC-003](tasks/BARC-003.md), [BARC-011](tasks/BARC-011.md) | medium | medium |
+| [BARC-020](tasks/BARC-020.md) ⚑ | Finding fingerprint algorithm v1 | critical | done | [BARC-003](tasks/BARC-003.md), [BARC-011](tasks/BARC-011.md) | medium | medium |
 | [BARC-021](tasks/BARC-021.md) | Task aggregate completion: plans, attempts, authorization records and risk changes | critical | planned | [BARC-003](tasks/BARC-003.md) | medium | medium |
 | [BARC-022](tasks/BARC-022.md) ⚑ | State store port and SQLite implementation with schema migrations | critical | planned | [BARC-020](tasks/BARC-020.md), [BARC-021](tasks/BARC-021.md) | large | medium |
 | [BARC-023](tasks/BARC-023.md) | Append-only, hash-chained audit log | high | planned | [BARC-022](tasks/BARC-022.md) | medium | medium |

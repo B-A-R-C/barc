@@ -11,6 +11,9 @@ Bootstrap of the project foundation (milestone M0). Version `0.1.0-alpha.0`; no 
 
 ### Added
 
+- Finding fingerprint algorithm v1 (BARC-020): `FindingFingerprinter`, `FingerprintInput` and `EvidenceKeys`
+  (`code-v1`, `parts-v1`). Line-independent, hand-written canonical encoding, golden vectors produced by an
+  independent implementation.
 - `Barc.Core.Paths` (BARC-011): path pattern syntax v1 (`*`, `?`, whole-segment `**`, root-anchored, case-sensitive,
   printable ASCII) with a linear-time matcher and no regular expressions; `RepositoryPath`; `PathScope`;
   `WritablePathPolicy` with precedence protected > forbidden > allowed; a 64-row normative conformance corpus.
