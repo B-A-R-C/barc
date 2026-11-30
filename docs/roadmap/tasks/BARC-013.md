@@ -3,7 +3,7 @@ id: BARC-013
 title: "Central operator policy file: model, loading and validation"
 milestone: M1
 priority: critical
-status: planned
+status: done
 dependencies: [BARC-004]
 optional_dependencies: []
 complexity: medium
@@ -83,12 +83,12 @@ its conservative values.
 
 ## Acceptance criteria
 
-- [ ] Policy is loaded only from `--policy` or `BARC_POLICY_FILE`; a test proves no implicit lookup occurs.
-- [ ] A policy file inside the analyzed repository is rejected.
-- [ ] A literal credential value anywhere in the file is rejected; `credential.env` names are accepted.
-- [ ] Missing policy yields the built-in conservative policy, pinned by a test.
-- [ ] `barc policy validate` exit codes follow the CLI contract (0/1/3).
-- [ ] Example policy passes the validator and JSON Schema.
+- [x] Policy is loaded only from `--policy` or `BARC_POLICY_FILE`; a test proves no implicit lookup occurs.
+- [x] A policy file inside the analyzed repository is rejected.
+- [x] A literal credential value anywhere in the file is rejected; `credential.env` names are accepted.
+- [x] Missing policy yields the built-in conservative policy, pinned by a test.
+- [x] `barc policy validate` exit codes follow the CLI contract (0/1/3).
+- [x] Example policy passes the validator and JSON Schema.
 
 ## Required tests
 
@@ -96,6 +96,30 @@ its conservative values.
 - Precedence test: `--policy` overrides `BARC_POLICY_FILE`.
 - Content hash stability test (same content, different whitespace in comments → document that hash is over
   canonical model, not raw bytes).
+
+## Implementation notes
+
+- **Shared reader.** The hardened YAML pipeline was extracted from `ConfigurationLoader` into `StrictYaml`, so the
+  policy has exactly the same defenses: size limit, strict UTF-8, alias/tag/duplicate-key rejection, credential
+  heuristic, strict keys. Source-level codes (`CFG00xx`) are shared; semantic codes are `POL0xxx`.
+- **Inside-repository check resolves symbolic links.** `FileSystemPaths.IsInside` (now in `Barc.Core.Paths`) resolves
+  every existing path component, including links that appear *inside link targets*, so no chain of links outside the
+  repository can point into it unnoticed. The first version resolved only one level and failed on macOS CI, where
+  `/var` links to `/private/var`; a regression test now builds that layout on every Unix runner. Cycles stop after
+  40 hops with an `IOException`. The state store location check (BARC-022) uses the same helper.
+- **Built-in policy = an empty policy file.** `schema_version: 1` alone has the same content hash as the built-in
+  policy. The test pins its conservative values.
+- **Content hash** is over a canonical encoding of the *model*. Decimal scale is normalized, because a test found
+  that `100` and `100.0` hashed differently. Comments, key order and formatting do not change it. File references
+  enter the hash **as written** (`PriceTableReference`), not as resolved absolute paths (`PriceTablePath`): CI found
+  that the same policy otherwise hashed differently on each machine.
+- **Repository overrides** use path-pattern syntax over `owner/name` and are validated to only narrow. Merging them
+  into an effective policy is [BARC-014](BARC-014.md).
+- **Missing file.** A named but missing policy file is an error (`CFG0001`, exit 3), never a silent fallback to the
+  built-in policy.
+- **Not added:** `requires_central_policy` (open decision D9; an additive repository-configuration key).
+- **CLI.** The environment is injected through `CliContext`, so tests prove precedence without touching the
+  process environment.
 
 ## Security considerations
 

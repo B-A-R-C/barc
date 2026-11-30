@@ -3,7 +3,7 @@ id: BARC-021
 title: "Task aggregate completion: plans, attempts, authorization records and risk changes"
 milestone: M2
 priority: critical
-status: planned
+status: done
 dependencies: [BARC-003]
 optional_dependencies: []
 complexity: medium
@@ -60,17 +60,34 @@ extra data (e.g. `Deferred`).
 
 ## Acceptance criteria
 
-- [ ] `Planned` cannot be entered without a plan; `Authorized` cannot be entered without an authorization bound to
+- [x] `Planned` cannot be entered without a plan; `Authorized` cannot be entered without an authorization bound to
       the current plan revision.
-- [ ] A new plan revision while `Authorized` returns the task to `Planned` and records why.
-- [ ] Lowering risk by a non-human actor throws; raising risk above authorized level invalidates authorization.
-- [ ] Each `Executing` entry creates exactly one attempt with an incrementing number.
-- [ ] Rehydration rejects inconsistent histories.
-- [ ] All existing lifecycle tests still pass.
+- [x] A new plan revision while `Authorized` returns the task to `Planned` and records why.
+- [x] Lowering risk by a non-human actor throws; raising risk above authorized level invalidates authorization.
+- [x] Each `Executing` entry creates exactly one attempt with an incrementing number.
+- [x] Rehydration rejects inconsistent histories.
+- [x] All existing lifecycle tests still pass.
 
 ## Required tests
 
 - Unit tests per invariant; rehydration round-trip; corruption detection (gap, wrong `From`, terminal then more).
+
+## Implementation notes
+
+- **Event-sourced aggregate.** Every change is a `TaskEvent`; one `Apply` method validates and mutates. Live
+  operations and `Rehydrate` share that method, so a persisted history is accepted only if replaying it satisfies
+  every invariant. `TaskSnapshot` = creation data + ordered events, which is what BARC-022 will persist.
+- **Lifecycle change:** added the edge `Authorized → Planned` (plan revised or risk raised). The requirements need
+  it and it matches ADR-0010's rule that a new attempt needs fresh authorization. Updated in `TaskLifecycle` and
+  `docs/architecture/task-lifecycle.md`.
+- **Stricter than specified.**
+  - `TransitionTo` refuses `Authorized`, `Executing`, `Validating` and `Review`; only the dedicated operations
+    enter them.
+  - `StartAttempt` must name the authorized snapshot.
+  - Policy authorizations must name their rule, and human ones must not.
+  - Any departure from the authorized → review band clears the current authorization.
+- **Exceptions:** lifecycle violations stay `InvalidTaskTransitionException`; other rule violations raise
+  `TaskInvariantViolationException`; replay failures raise `CorruptTaskHistoryException` with the event index.
 
 ## Security considerations
 

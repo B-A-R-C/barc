@@ -5,6 +5,7 @@ using Barc.Configuration.Yaml;
 using Barc.Core.Budget;
 using Barc.Core.Domain;
 using Barc.Core.Findings;
+using Barc.Core.Paths;
 using Barc.Core.Providers;
 using Barc.Core.Text;
 
@@ -347,14 +348,17 @@ internal sealed partial class ConfigurationValidator(DiagnosticBag diagnostics)
     private PathSettings Paths(RawPaths? raw)
     {
         var allowed = PatternList(raw?.Allowed, "paths.allowed");
-        for (var i = 0; i < allowed.Count; i++)
+
+        // Index the original list (not the filtered one) so diagnostics point at the offending entry.
+        for (var i = 0; i < (raw?.Allowed?.Count ?? 0); i++)
         {
-            if (PathPatterns.TargetsProtectedPath(allowed[i]))
+            var pattern = raw!.Allowed![i];
+            if (PathPatterns.Validate(pattern) is null && PathPatterns.TargetsProtectedPath(pattern))
             {
                 diagnostics.Error(
                     DiagnosticCodes.ProtectedPath,
                     $"paths.allowed[{i}]",
-                    $"'{allowed[i]}' targets a protected path. BARC never modifies {string.Join(", ", PathPatterns.Protected)}.");
+                    $"'{pattern}' targets a protected path. BARC never modifies {string.Join(", ", PathPatterns.Protected)}.");
             }
         }
 
@@ -386,9 +390,9 @@ internal sealed partial class ConfigurationValidator(DiagnosticBag diagnostics)
             string? workingDirectory = null;
             if (command.WorkingDirectory is { } wd)
             {
-                if (PathPatterns.Validate(wd) is { } error || wd.Contains('*', StringComparison.Ordinal))
+                if (!RepositoryPath.TryCreate(wd, out _, out var error))
                 {
-                    diagnostics.Error(DiagnosticCodes.InvalidPathPattern, $"{path}.working_directory", PathPatterns.Validate(wd) ?? "Working directories must not contain wildcards.");
+                    diagnostics.Error(DiagnosticCodes.InvalidPathPattern, $"{path}.working_directory", $"Invalid working directory '{wd}': {error}");
                 }
                 else
                 {

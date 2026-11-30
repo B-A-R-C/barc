@@ -18,12 +18,14 @@ barc/
 ├── schemas/
 │   └── barc-config.v1.schema.json JSON Schema for editor support (validator is authoritative)
 ├── src/
-│   ├── Barc.Core/                 Domain model and (future) ports — no package references
+│   ├── Barc.Core/                 Domain model and ports — no package references
 │   │   ├── Budget/                Money, CostKind
 │   │   ├── Domain/                RiskLevel, ConfidenceLevel, ComplexityLevel, Actor
-│   │   ├── Findings/              Finding, Evidence, FindingCategory, FindingFingerprint
+│   │   ├── Findings/              Finding, FindingFingerprint, FindingFingerprinter, EvidenceKeys
+│   │   ├── Paths/                 RepositoryPath, PathPattern, PathPatternSet, ProtectedPaths, WritablePathPolicy
+│   │   ├── Persistence/           IStateStore port, InMemoryStateStore, concurrency and corruption exceptions
 │   │   ├── Providers/             ProviderKind, BillingModel, ModelTier, ReasoningEffort, AgentActivity
-│   │   ├── Tasks/                 TaskState, TaskLifecycle, EngineeringTask, TaskTransition, TaskId
+│   │   ├── Tasks/                 TaskLifecycle, EngineeringTask (event-sourced), plans, authorizations, attempts
 │   │   └── Text/                  KebabCase
 │   ├── Barc.Configuration/        Loading and validating .barc/config.yaml
 │   │   ├── Diagnostics/           ConfigurationDiagnostic, DiagnosticCodes, DiagnosticBag
@@ -31,6 +33,7 @@ barc/
 │   │   ├── Validation/            ConfigurationValidator, DurationParser, PathPatterns
 │   │   ├── Yaml/                  YamlSecurityScanner, SecretPatterns, RawConfiguration DTOs
 │   │   └── ConfigurationLoader.cs Public entry point
+│   ├── Barc.Persistence.Sqlite/   SQLite state store (Microsoft.Data.Sqlite); Migrations/*.sql embedded
 │   └── Barc.Cli/                  `barc` executable
 │       ├── Commands/              VersionCommand, ConfigCommand
 │       ├── BarcCli.cs             Command tree, logging setup, parse-error handling
@@ -38,7 +41,10 @@ barc/
 ├── tests/
 │   ├── Barc.Core.Tests/
 │   ├── Barc.Configuration.Tests/  Includes example ↔ JSON Schema conformance tests
-│   └── Barc.Cli.Tests/            Runs the real command tree in-process
+│   ├── Barc.Cli.Tests/            Runs the real command tree in-process
+│   ├── Barc.Persistence.Sqlite.Tests/       State store contract tests (in-memory and SQLite), migrations, crash test
+│   ├── Barc.Persistence.Sqlite.CrashHelper/ Helper process that dies mid-transaction (test infrastructure)
+│   └── Barc.Repository.Tests/     Task index, documentation links, architecture rules
 ├── Barc.slnx                      Solution (XML solution format)
 ├── Directory.Build.props          Shared build settings and version
 ├── Directory.Packages.props       Central package versions (with justification per package)
@@ -59,9 +65,9 @@ flowchart TB
     CLI[Barc.Cli<br/>System.CommandLine, M.E.Logging]
     CFG[Barc.Configuration<br/>YamlDotNet]
     CORE[Barc.Core<br/>BCL only]
+    SQL[Barc.Persistence.Sqlite<br/>Microsoft.Data.Sqlite]
   end
   subgraph Planned["Planned (not yet created)"]
-    SQL[Barc.Persistence.Sqlite<br/>BARC-022]
     PA[Barc.Providers.Anthropic<br/>BARC-054]
     PO[Barc.Providers.OpenAI<br/>BARC-055]
     GH[Barc.Integrations.GitHub<br/>BARC-081/082]
@@ -88,8 +94,10 @@ Rules:
    ([ADR-0002](../decisions/0002-modular-monolith-with-isolated-runner.md)).
 5. Tests may reference the assembly under test and use `InternalsVisibleTo`.
 
-Rules 1–3 are currently upheld by review; architecture tests that enforce them automatically are planned with
-[BARC-030](../roadmap/tasks/BARC-030.md).
+Rules 1 and 2 are enforced by `ArchitectureTests` in `tests/Barc.Repository.Tests`; rule 3 is upheld by review
+until the composition root is introduced ([BARC-030](../roadmap/tasks/BARC-030.md)). `Barc.Cli` does not reference
+`Barc.Persistence.Sqlite` yet because no command uses state; the first one is `barc state`
+([BARC-029](../roadmap/tasks/BARC-029.md)).
 
 ## Namespaces for future modules
 

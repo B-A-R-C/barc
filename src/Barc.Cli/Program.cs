@@ -7,4 +7,4 @@ Console.CancelKeyPress += (_, e) =>
     cancellation.Cancel();
 };
 
-return await BarcCli.RunAsync(args, Console.Out, Console.Error, Environment.CurrentDirectory, cancellation.Token);
+return await BarcCli.RunAsync(args, Console.Out, Console.Error, Environment.CurrentDirectory, cancellationToken: cancellation.Token);

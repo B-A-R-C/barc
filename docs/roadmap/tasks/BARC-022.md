@@ -3,7 +3,7 @@ id: BARC-022
 title: "State store port and SQLite implementation with schema migrations"
 milestone: M2
 priority: critical
-status: planned
+status: done
 dependencies: [BARC-020, BARC-021]
 optional_dependencies: []
 complexity: large
@@ -56,17 +56,38 @@ implementations to guarantee equivalent behavior.
 
 ## Acceptance criteria
 
-- [ ] Contract tests pass for both implementations.
-- [ ] A rolled-back transaction leaves no partial state.
-- [ ] Concurrent save of the same task version: exactly one succeeds.
-- [ ] Modified migration script hash is detected and refuses startup.
-- [ ] Store path inside the repository root is rejected.
-- [ ] `Barc.Core` still has no package references (architecture test).
+- [x] Contract tests pass for both implementations.
+- [x] A rolled-back transaction leaves no partial state.
+- [x] Concurrent save of the same task version: exactly one succeeds.
+- [x] Modified migration script hash is detected and refuses startup.
+- [x] Store path inside the repository root is rejected.
+- [x] `Barc.Core` still has no package references (architecture test).
 
 ## Required tests
 
 - Contract suite; migration tests (fresh, upgrade, tampered, newer-than-binary); concurrency test with two
   connections; crash simulation (process kill during transaction in a child process) leaves a consistent DB.
+
+## Implementation notes
+
+- **Task history = event rows.** BARC-021 made the aggregate event-sourced, so requirement 6 is met by storing one
+  row per `TaskEvent`, not just per transition. Each row has kind, actor, reason, timestamp, resulting state and a
+  JSON payload. Loading replays the rows through `EngineeringTask.Rehydrate`, so tampering is detected; triggers
+  make the table append-only.
+- **Version semantics:** stored version = `1 + event count`, and `0` means "not stored yet". (An earlier draft used
+  the event count, which made a stored zero-event task indistinguishable from a new one; the contract tests caught
+  it.) To avoid two meanings of "version", the aggregate's counter is `EngineeringTask.EventCount`.
+- **Bug found by tests:** `Migration.Sha256` was a cached initializer, so `with { Sql = … }` copies kept the old hash
+  and tampering went undetected. It is now computed on access.
+- **In-memory store** lives in `Barc.Core.Persistence` (no packages), so other test projects and dry runs can use it.
+- **Requirement 5, CLI wiring:** the location rules (`StateStoreLocation`: explicit path > `BARC_STATE_PATH` >
+  platform default; inside-repository paths rejected) are implemented and tested. No CLI option is added yet
+  because no command uses state; adding an option with no effect would be a placeholder. `--state` arrives with
+  the first consumer, `barc state` ([BARC-029](BARC-029.md)).
+- **Crash test:** a helper process (`tests/Barc.Persistence.Sqlite.CrashHelper`) writes inside a transaction and calls
+  `Environment.FailFast`. The test verifies that nothing it wrote is visible and that `PRAGMA integrity_check` passes.
+- **Dependency:** `Microsoft.Data.Sqlite` 11.0.0, justified in `Directory.Packages.props`. It bundles native SQLite,
+  so behavior is identical on every OS.
 
 ## Security considerations
 

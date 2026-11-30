@@ -1,9 +1,12 @@
 # Task lifecycle
 
-> **Status:** Implemented in 0.1: the state machine, actor rules and in-memory transition history
-> (`Barc.Core.Tasks`). Planned: persistence of transitions and the audit log ([BARC-022](../roadmap/tasks/BARC-022.md),
-> [BARC-023](../roadmap/tasks/BARC-023.md)), plans, attempts and authorization records
-> ([BARC-021](../roadmap/tasks/BARC-021.md)).
+> **Status:** Implemented: the state machine and actor rules (0.1), and the complete task aggregate — plans,
+> authorization records, attempts, risk changes and event replay ([BARC-021](../roadmap/tasks/BARC-021.md)), all in
+> memory in `Barc.Core.Tasks`; persistence of the event history ([BARC-022](../roadmap/tasks/BARC-022.md)); repository
+> snapshot identity and staleness detection ([BARC-026](../roadmap/tasks/BARC-026.md), `Barc.Core.Repositories`).
+> Planned: the audit log ([BARC-023](../roadmap/tasks/BARC-023.md)) and the orchestration that captures snapshots and
+> calls the staleness check before execution ([BARC-031](../roadmap/tasks/BARC-031.md),
+> [BARC-060](../roadmap/tasks/BARC-060.md)).
 
 Decision: [ADR-0010](../decisions/0010-task-lifecycle-state-machine.md). The transition table in
 [`TaskLifecycle.cs`](../../src/Barc.Core/Tasks/TaskLifecycle.cs) is the single source of truth; this diagram mirrors it
@@ -40,6 +43,7 @@ stateDiagram-v2
   Failed --> Planned : retry within policy
 
   Review --> Planned : changes requested
+  Authorized --> Planned : plan revised or risk raised (authorization invalidated)
 
   Discovered --> Rejected
   Evaluated --> Rejected
@@ -85,17 +89,76 @@ stateDiagram-v2
 3. Only `Authorized` leads to `Executing`; only `Validating` leads to `Review`.
 4. `Failed`, `Blocked` and `Review` can only return to `Planned`, never directly to `Authorized` or `Executing`:
    every new attempt needs a fresh authorization against the current plan, budget and repository state.
+   `Authorized` also returns to `Planned` when the plan is revised or the risk is raised.
 5. Only `Human` and `Policy` actors may authorize; `Policy` may not authorize `High` or `Critical` risk tasks.
 6. Only `Human` and `External` actors (a platform reporting a human merge) may complete a task. Agents never may.
 7. Every transition records actor, reason and timestamp; a reason is mandatory.
 8. A rejected transition leaves the task unchanged.
 
-## 3. Authorization semantics
+## 3. The task aggregate
 
-Authorization is bound to a specific plan revision, a repository snapshot and a budget reservation
-([BARC-021](../roadmap/tasks/BARC-021.md), [BARC-067](../roadmap/tasks/BARC-067.md)). If any of them changes —
-the plan is revised, the default branch moves in a way that affects the planned files, or the budget estimate
-grows beyond the authorized amount — the authorization lapses and the task returns to `Planned` or `Blocked`.
+`EngineeringTask` enforces every rule below itself, so a bug in orchestration code cannot bypass them.
+
+| Element | Type | Rule |
+|---|---|---|
+| Origin | `TaskOrigin` | One or more finding fingerprints, or an explicit task definition id ([BARC-012](../roadmap/tasks/BARC-012.md)). |
+| Plan revisions | `TaskPlan` (revision, summary, scope patterns, validation strategy, acceptance criteria, estimated cost) | `Planned` cannot be entered without a plan. Each `Plan(...)` creates revision *n + 1*; scope and acceptance criteria are mandatory. A new revision invalidates any authorization. |
+| Authorizations | `AuthorizationRecord` (actor, plan revision, snapshot id, risk at the time, budget reservation, policy rule, reason) | `Authorized` requires one for the **current** plan revision. Humans may authorize any risk; a policy must name its rule and may not authorize `High`/`Critical`. |
+| Attempts | `TaskAttempt` (number, plan revision, snapshot, start/end, outcome, change-set digest, validation reference) | Each entry into `Executing` starts exactly one attempt, numbered from 1, **against the authorized snapshot only**. Reaching `Review`, `Failed` or `Blocked` closes it as `Proposed`, `Failed` or `Blocked`. Callers enforce `retry.max_attempts` with `AttemptCount`. |
+| Risk history | `RiskChange` | Anyone may raise risk with a reason; lowering requires a human. Raising risk while `Authorized` returns the task to `Planned`. |
+
+Only dedicated operations enter the states that need data: `Authorize` → `Authorized`, `StartAttempt` →
+`Executing`, `CompleteExecution` → `Validating`, `RecordValidation` → `Review` or `Failed`. The generic
+`TransitionTo` refuses those targets, so "authorize a harmless plan, execute a different one" cannot be expressed:
+authorization is bound to a plan revision and a repository snapshot, and execution is bound to the authorization.
+
+An authorization lapses when the task leaves the authorized → executing → validating → review band for any other
+state, which is why every retry requires a fresh one.
+
+### Events and rehydration
+
+Every change is an immutable `TaskEvent` (`TaskPlanned`, `TaskAuthorized`, `TaskAttemptStarted`,
+`TaskExecutionCompleted`, `TaskValidationRecorded`, `TaskRiskChanged`, `TaskTransitionRequested`). One method validates
+and applies events, both for live changes and for `EngineeringTask.Rehydrate(TaskSnapshot)`. A persisted history is
+therefore only accepted if replaying it satisfies every rule above. Gaps, reordering, forged authorizations and
+events after a terminal state raise `CorruptTaskHistoryException`, which names the offending event index. The
+aggregate performs no I/O and reads no clock: timestamps are part of the events.
+
+### Snapshots and staleness
+
+Findings, plans and authorizations refer to a `RepositorySnapshot`: repository (`owner/name`), branch, commit,
+configuration hash and central policy hash, plus the capture time. Its identity, `SnapshotId`, is `snap1:` followed
+by SHA-256 over the canonical JSON `{"v":1,"repository":…,"branch":…,"commit":…,"configuration":…,"policy":…}`
+(escaping as in fingerprint v1); the capture time is deliberately not part of it, so the same state captured twice has
+the same id. `TaskAuthorized` and `TaskAttemptStarted` accept only ids in this format, also on replay, so a free-form
+string cannot stand in for a snapshot.
+
+- **Commit ids** (`CommitId`) are exactly 40 or 64 hexadecimal characters, normalized to lowercase; anything else —
+  `HEAD`, a ref name, text that starts with `-` — is rejected, so a commit id can never carry options or syntax into
+  a git invocation. Branch names are checked against a conservative subset of git's ref-name rules.
+- **Configuration hash** (`ConfigurationHash.Compute`) covers the exact bytes of `.barc/config.yaml` and
+  `.barc/tasks/**` at the commit: `sha256:` over the lines `<path>\0<sha256 of bytes>\n`, ordered by path. It refuses
+  any other path and duplicates, so nothing can be silently left out or slipped in. A line-ending change is a change.
+- **Policy hash** is the central policy content hash ([BARC-013](../roadmap/tasks/BARC-013.md)).
+
+`StalenessEvaluator.Evaluate(bound, current, changedPaths, scope)` compares the snapshot work is bound to with the
+current head of the same branch. The changed paths between the two commits come from the workspace
+([BARC-031](../roadmap/tasks/BARC-031.md), [BARC-072](../roadmap/tasks/BARC-072.md)); `scope` is the plan's scope,
+matched with the [BARC-011](../roadmap/tasks/BARC-011.md) path matcher. Rules, first match wins:
+
+| Condition | Result |
+|---|---|
+| Different repository or branch | `Stale` |
+| Configuration hash differs | `Stale` |
+| Policy hash differs | `Stale` |
+| Same commit | `Fresh` |
+| Commit moved, changed paths unknown | `Stale` (fail closed) |
+| Commit moved, a changed path is in scope | `Stale` |
+| Commit moved, no changed path is in scope | `StaleButCompatible` |
+
+`PermitsExecution` is false only for `Stale`. Execution must refuse a `Stale` snapshot; the task then needs a new
+plan or authorization against a fresh snapshot (`Authorized → Planned`). This is what stops a widened
+`.barc/config.yaml` or a relaxed central policy from applying to work that was authorized before the change.
 
 ## 4. Recovery
 

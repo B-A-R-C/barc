@@ -5,8 +5,9 @@ namespace Barc.Configuration.Diagnostics;
 /// machine-readable output) and must never be reused for a different meaning.
 /// </summary>
 /// <remarks>
-/// <c>CFG00xx</c>: source and syntax level. <c>CFG01xx</c>: semantic validation. <c>CFG02xx</c>: notices
-/// about capabilities that the running BARC version does not implement yet.
+/// <c>CFG00xx</c>: source and syntax level, shared by every BARC YAML file. <c>CFG01xx</c>: semantic validation of
+/// repository configuration. <c>CFG02xx</c>: notices about capabilities the running BARC version does not implement
+/// yet. <c>POL0xxx</c>: central operator policy. <c>PRC0xxx</c>: price tables.
 /// The full table is documented in docs/operations/configuration-reference.md.
 /// </remarks>
 public static class DiagnosticCodes
@@ -91,4 +92,94 @@ public static class DiagnosticCodes
 
     /// <summary>A capability is enabled that this BARC version does not implement; it has no effect.</summary>
     public const string NotImplemented = "CFG0200";
+
+    /// <summary>The policy file lies inside the analyzed repository; repositories must never supply their own central policy.</summary>
+    public const string PolicyInsideRepository = "POL0001";
+
+    /// <summary>The policy's <c>schema_version</c> is missing or unsupported.</summary>
+    public const string PolicySchemaVersion = "POL0100";
+
+    /// <summary>A required policy value is missing.</summary>
+    public const string PolicyRequiredValueMissing = "POL0101";
+
+    /// <summary>A policy value is not one of the permitted identifiers (including unknown model tiers).</summary>
+    public const string PolicyInvalidEnumValue = "POL0102";
+
+    /// <summary>A policy identifier (organization, provider, model) is malformed.</summary>
+    public const string PolicyInvalidIdentifier = "POL0103";
+
+    /// <summary>A policy identifier is defined more than once.</summary>
+    public const string PolicyDuplicateIdentifier = "POL0104";
+
+    /// <summary>A credential reference is not a valid environment variable name.</summary>
+    public const string PolicyInvalidCredentialReference = "POL0105";
+
+    /// <summary>A network host is not an exact, lowercase DNS name.</summary>
+    public const string PolicyInvalidHost = "POL0106";
+
+    /// <summary>A per-repository override would widen the organization policy instead of narrowing it.</summary>
+    public const string PolicyOverrideWidens = "POL0107";
+
+    /// <summary>A budget value is negative or limits are inconsistent.</summary>
+    public const string PolicyInvalidBudget = "POL0108";
+
+    /// <summary>A repository match pattern is invalid.</summary>
+    public const string PolicyInvalidPattern = "POL0109";
+
+    /// <summary>Automatic authorization above the built-in ceiling (<c>medium</c>) was requested.</summary>
+    public const string PolicyAutonomyCeiling = "POL0110";
+
+    /// <summary>A file reference (e.g. <c>price_table</c>) is invalid.</summary>
+    public const string PolicyInvalidPath = "POL0111";
+
+    /// <summary>The repository requested a provider the central policy does not allow; it is not usable.</summary>
+    public const string ProviderNarrowed = "POL1001";
+
+    /// <summary>The repository describes a provider differently (kind or billing) than the central policy; it is not usable.</summary>
+    public const string ProviderMismatch = "POL1002";
+
+    /// <summary>The repository named a model the central policy does not allow; the explicit model is ignored.</summary>
+    public const string ModelNarrowed = "POL1003";
+
+    /// <summary>The repository enabled a capability (execution, pull requests) the central policy does not allow.</summary>
+    public const string CapabilityNarrowed = "POL1004";
+
+    /// <summary>The repository's automatic authorization level was lowered by central policy or a built-in ceiling.</summary>
+    public const string AutonomyNarrowed = "POL1005";
+
+    /// <summary>A repository budget limit was lowered by central policy.</summary>
+    public const string BudgetNarrowed = "POL1006";
+
+    /// <summary>A command requested network access but the central policy allows no hosts.</summary>
+    public const string NetworkNarrowed = "POL1007";
+
+    /// <summary>Repository and central budgets use different currencies; currencies are never converted.</summary>
+    public const string CurrencyMismatch = "POL1100";
+
+    /// <summary>The price table lies inside the analyzed repository; prices are operator-only input.</summary>
+    public const string PriceTableInsideRepository = "PRC0001";
+
+    /// <summary>The price table's <c>schema_version</c> is missing or unsupported.</summary>
+    public const string PriceSchemaVersion = "PRC0100";
+
+    /// <summary>A required price table value is missing.</summary>
+    public const string PriceRequiredValueMissing = "PRC0101";
+
+    /// <summary>A value is not one of the permitted identifiers.</summary>
+    public const string PriceInvalidEnumValue = "PRC0102";
+
+    /// <summary>The table version, a provider id or a model id is malformed.</summary>
+    public const string PriceInvalidIdentifier = "PRC0103";
+
+    /// <summary>A price is negative.</summary>
+    public const string PriceNegative = "PRC0104";
+
+    /// <summary>A timestamp is malformed or lacks an explicit UTC offset, or an interval is empty or inverted.</summary>
+    public const string PriceInvalidInterval = "PRC0105";
+
+    /// <summary>Two prices for the same provider, model and billing model have overlapping effective intervals.</summary>
+    public const string PriceOverlap = "PRC0106";
+
+    /// <summary>The currency is not a three-letter ISO 4217 code.</summary>
+    public const string PriceInvalidCurrency = "PRC0107";
 }

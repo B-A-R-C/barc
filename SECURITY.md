@@ -63,7 +63,7 @@ execute repository code, modify files, use network access or hold credentials. I
   rejected before deserialization;
 - unknown configuration keys are errors, so misspelled security settings are never silently ignored;
 - values resembling well-known credential formats are rejected (a heuristic safety net, not a secret scanner);
-- protected paths (`.barc/**`, `.github/**`, `.git/**`, `.gitmodules`, `.gitattributes`) cannot be configured as
+- protected paths (`.barc/**`, `.github/**`, `**/.git/**`, `.gitmodules`, `**/.gitattributes`) cannot be configured as
   writable, and repository configuration cannot allow automatic authorization above `medium` risk;
 - loading configuration never executes anything.
 

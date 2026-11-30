@@ -36,9 +36,20 @@
 An analyzer receives a read-only workspace view restricted by path policy and returns findings with evidence. It
 must be deterministic for a given snapshot (same input → same findings and fingerprints), must not execute
 repository code or access the network, and must respect file size and count limits provided by the workspace.
-Findings without evidence are rejected by finding intake ([BARC-060](../roadmap/tasks/BARC-060.md)). Fingerprint
-inputs are specified in [BARC-020](../roadmap/tasks/BARC-020.md); analyzers supply a stable rule id and a
-line-independent location so that findings survive unrelated edits.
+Findings without evidence are rejected by finding intake ([BARC-060](../roadmap/tasks/BARC-060.md)).
+
+**Choosing fingerprint inputs** (implemented, [fingerprint v1](../architecture/discovery-and-planning.md#fingerprint-algorithm-v1-normative)):
+
+- `producer`: a stable `<analyzer>/<rule>` id that never changes once released (`barc.markers/todo`). Imported
+  results use `sarif:<tool>/<ruleId>`.
+- `path` and `symbol`: the primary location without line numbers. Prefer a symbol when the language has one, so
+  that edits elsewhere in the file do not create a new identity.
+- `evidence`: derive it from what makes *this* occurrence distinct, using `EvidenceKeys`:
+  - code-based findings: `EvidenceKeys.FromCodeExcerpt(code)` over the offending code, so reformatting is ignored
+    but a real code change produces a new finding;
+  - structured findings: `EvidenceKeys.FromParts(...)`, e.g. `("npm", "left-pad", "<1.3.0")` for a dependency
+    advisory or `("../missing.md")` for a broken link.
+- Never use model-written prose, timestamps, run ids or absolute paths as inputs: they make every run "new".
 
 ## Providers (planned)
 

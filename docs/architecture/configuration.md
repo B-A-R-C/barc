@@ -1,9 +1,10 @@
 # Configuration and policy architecture
 
-> **Status:** Implemented in 0.1: repository configuration schema v1, its loader, hostile-input defenses and
-> semantic validation (`barc config validate`). Planned: central operator policy
-> ([BARC-013](../roadmap/tasks/BARC-013.md)), effective policy computation ([BARC-014](../roadmap/tasks/BARC-014.md)),
-> path matching semantics ([BARC-011](../roadmap/tasks/BARC-011.md)), task definition files
+> **Status:** Implemented: repository configuration schema v1 with hostile-input defenses and semantic validation
+> (`barc config validate`, 0.1); path matching semantics ([BARC-011](../roadmap/tasks/BARC-011.md)); the central
+> operator policy file (`barc policy validate`, [BARC-013](../roadmap/tasks/BARC-013.md)); effective policy computation
+> with provenance ([BARC-014](../roadmap/tasks/BARC-014.md); library API, shown by `barc config explain` once
+> [BARC-015](../roadmap/tasks/BARC-015.md) lands). Planned: task definition files
 > ([BARC-012](../roadmap/tasks/BARC-012.md)) and schema migration ([BARC-016](../roadmap/tasks/BARC-016.md)).
 
 The per-key reference is [operations/configuration-reference.md](../operations/configuration-reference.md).
@@ -24,16 +25,71 @@ flowchart LR
 | Layer | Who controls it | Examples | Trust |
 |---|---|---|---|
 | Built-in invariants | BARC maintainers, via code review and ADRs | Protected paths; high/critical risk needs a human; no auto-merge; unknown cost ⇒ no spend; agents never authorize | Trusted |
-| Central policy (planned) | Operator of the BARC installation | Allowed providers and models, tier→model mapping, price table, organization budgets, network allowlist, maximum autonomy | Trusted |
+| Central policy | Operator of the BARC installation | Allowed providers and models, tier→model mapping, price table, organization budgets, network allowlist, maximum autonomy | Trusted |
 | Repository configuration | Anyone who can change the default branch | Capabilities, budgets, writable paths, commands, risk rules, review requirements | **Untrusted** |
 
-Combination rules ([BARC-014](../roadmap/tasks/BARC-014.md)): numeric limits take the minimum (requirement counts
-such as `review.required_approvals` take the maximum), money limits unset in every layer resolve to zero, allowlists the
-intersection, deny-lists the union, boolean permissions the logical AND, risk thresholds the more conservative value.
-Each effective value records its provenance so `barc config explain` can show why a value applies.
+Combination rules are implemented by `EffectivePolicyResolver` ([BARC-014](../roadmap/tasks/BARC-014.md)). It is a
+pure function of the built-in invariants, the central policy, the repository configuration and the **repository
+identity** (`owner/name`). The identity is established by the controller, never taken from `repository.name` in the
+untrusted configuration, so a repository cannot claim another name to escape an override. Central per-repository
+overrides whose `match` covers the identity form an extra narrowing layer.
 
-Already enforced in 0.1 without central policy: repository configuration cannot list a protected path as
-writable (`CFG0107`) and cannot permit automatic authorization above `medium` (`CFG0113`).
+| Dimension | Rule | Layers today |
+|---|---|---|
+| `execution`, `pull_requests` | AND (pull requests also need effective execution) | central `autonomy.allow_*`, overrides, repository `capabilities.*` |
+| Automatic authorization | Minimum; `none` is lowest | built-in ceiling `medium`, central, overrides, repository `risk.auto_authorize_max` |
+| Money limits (`per_task`, `per_run`, `daily`, `monthly`) | Minimum of the layers that set one; **unset everywhere ⇒ 0 (no spend)** | central, overrides, repository |
+| Budget currency | Central currency; a repository that sets limits in another currency is an **error** (`POL1100`) | central, repository |
+| Providers | Intersection; central definition (kind, billing, credential, models) wins; a repository describing a provider differently cannot use it | central, repository (enabled only) |
+| Explicit model ids | Must be in the central allowlist of the selected (or any usable) provider; otherwise dropped, tier kept | central, repository |
+| Command network | AND of the command's request and "central policy allows at least one host" | central `network.allowed_hosts`, repository |
+| Writable paths | protected > forbidden > allowed | built-in protected paths, repository `paths.*` |
+| Required approvals | Maximum | built-in minimum 1, repository |
+| Risk rules | Union (rules only raise risk) | repository |
+| Automatic merge | Always false | built-in |
+| Tokens, timeouts, concurrency, reserve fraction, discovery and pull request settings | Repository value (no central key in schema v1; future keys combine by minimum) | repository |
+
+Every effective value carries its **provenance**, `Layer:path` (for example `Central:budget.limits.monthly`). On ties
+the most authoritative layer is named. A request the central policy narrows yields a `POL1xxx` warning rather than an
+error, so repositories stay portable between installations. Only inconsistencies that cannot be narrowed safely
+(currency mismatch) are errors and prevent a run. A golden test pins the effective policy of
+`examples/dotnet-library` under `examples/policy`, and a property test checks 1,000 random layer combinations for
+monotonic narrowing.
+
+Already enforced without central policy: repository configuration cannot list a protected path as writable
+(`CFG0107`) and cannot permit automatic authorization above `medium` (`CFG0113`).
+
+**Write permission precedence** (implemented as `Barc.Core.Paths.WritablePathPolicy`, [BARC-011](../roadmap/tasks/BARC-011.md)):
+protected paths > `forbidden` > `allowed`. A protected path is never writable; a forbidden path is never writable
+even if an allowed pattern matches; anything else is writable only if an allowed pattern matches. All path
+decisions use one matcher with one specification ([path patterns](../operations/configuration-reference.md#path-patterns)).
+
+### The central policy file (implemented)
+
+The operator's policy is a YAML file, conventionally `barc-policy.yaml`. It is parsed by the same hardened pipeline
+as repository configuration: same size limit, alias/tag/duplicate-key rejection, credential heuristic, strict keys
+and `CFG00xx` source codes. Policy-specific errors use `POL0xxx`.
+
+- **Explicit source only.** Precedence: the global `--policy <path>` option, then `BARC_POLICY_FILE`. BARC never
+  searches the working directory or repository for a policy. Without either, the **built-in conservative policy**
+  applies: no providers (nothing can spend), no network, no execution, no pull requests, no automatic
+  authorization. BARC logs this at `Information` level.
+- **Never from the repository.** A policy file whose real path (symbolic links resolved) is inside the analyzed
+  repository is rejected (`POL0001`).
+- **Credentials by name only.** `credential: { env: ANTHROPIC_API_KEY }`. Any other credential shape is a schema
+  error, and credential-like values anywhere in the file are rejected (`CFG0010`).
+- **Models are data.** Model ids are opaque strings mapped to tiers (`economy`, `standard`, `frontier`); BARC never
+  checks them against a built-in list.
+- **Overrides only narrow.** `repositories[].match` uses path-pattern syntax over `owner/name`. Per-repository
+  budget limits and autonomy settings that would widen the organization policy are errors (`POL0107`).
+- **Auditable.** `CentralPolicy.ContentHash` is `sha256:` over a canonical encoding of the policy content, not the
+  raw bytes, so comments, key order and number formatting (`100` vs `100.0`) do not change it. File references are
+  hashed as written, so the same policy has the same hash wherever it is stored. Run reports will record it.
+
+Reference: [`examples/policy/barc-policy.yaml`](../../examples/policy/barc-policy.yaml),
+[`schemas/barc-policy.v1.schema.json`](../../schemas/barc-policy.v1.schema.json),
+[configuration reference](../operations/configuration-reference.md#central-policy-file). How the policy combines
+with repository configuration is [BARC-014](../roadmap/tasks/BARC-014.md).
 
 ## 2. Why repository configuration is untrusted
 
@@ -112,5 +168,5 @@ risk classification, budget checks and authorization like discovered work.
 ## 7. Open questions
 
 - Should a repository be able to *require* a central policy (refuse to run under built-in defaults)? Proposed:
-  yes, via a future `requires_central_policy` key; decision deferred to BARC-013.
-- Format of the central policy file: YAML with the same safe subset is proposed for consistency (BARC-013).
+  yes, via a future `requires_central_policy` key. Still open (decision D9 in IMPLEMENTATION_STATUS.md); it would be
+  an additive repository configuration key, so it does not block the policy file format.

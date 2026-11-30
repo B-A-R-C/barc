@@ -1,0 +1,225 @@
+{
+  "comment": "Golden vectors for BARC finding fingerprint v1, produced by an independent Python implementation of the specification in docs/architecture/discovery-and-planning.md. Never change an existing vector: v1 must stay computable forever.",
+  "fingerprints": [
+    {
+      "producer": "barc.markers/todo",
+      "category": "technical-debt",
+      "path": "src/app.cs",
+      "symbol": null,
+      "evidence": "parts-v1:abc",
+      "canonical": "{\"v\":1,\"producer\":\"barc.markers/todo\",\"category\":\"technical-debt\",\"path\":\"src/app.cs\",\"symbol\":null,\"evidence\":\"parts-v1:abc\"}",
+      "fingerprint": "fp1:8f66b1169f33d8004916cbb1093993d41732230631a2ccc870549c5a79b459da"
+    },
+    {
+      "producer": "barc.markers/todo",
+      "category": "technical-debt",
+      "path": "src/app.cs",
+      "symbol": "App.Run",
+      "evidence": "parts-v1:abc",
+      "canonical": "{\"v\":1,\"producer\":\"barc.markers/todo\",\"category\":\"technical-debt\",\"path\":\"src/app.cs\",\"symbol\":\"App.Run\",\"evidence\":\"parts-v1:abc\"}",
+      "fingerprint": "fp1:1f7d58a12faefb544da5decd55ea511d97201ab43e83f74c8d2e1fdfdbf8296e"
+    },
+    {
+      "producer": "barc.markers/todo",
+      "category": "technical-debt",
+      "path": "src/app.cs",
+      "symbol": "  App.Run\t",
+      "evidence": "parts-v1:abc",
+      "canonical": "{\"v\":1,\"producer\":\"barc.markers/todo\",\"category\":\"technical-debt\",\"path\":\"src/app.cs\",\"symbol\":\"App.Run\",\"evidence\":\"parts-v1:abc\"}",
+      "fingerprint": "fp1:1f7d58a12faefb544da5decd55ea511d97201ab43e83f74c8d2e1fdfdbf8296e"
+    },
+    {
+      "producer": "barc.markers/todo",
+      "category": "technical-debt",
+      "path": "src/app.cs",
+      "symbol": "   ",
+      "evidence": "parts-v1:abc",
+      "canonical": "{\"v\":1,\"producer\":\"barc.markers/todo\",\"category\":\"technical-debt\",\"path\":\"src/app.cs\",\"symbol\":null,\"evidence\":\"parts-v1:abc\"}",
+      "fingerprint": "fp1:8f66b1169f33d8004916cbb1093993d41732230631a2ccc870549c5a79b459da"
+    },
+    {
+      "producer": "barc.markers/fixme",
+      "category": "technical-debt",
+      "path": "src/app.cs",
+      "symbol": null,
+      "evidence": "parts-v1:abc",
+      "canonical": "{\"v\":1,\"producer\":\"barc.markers/fixme\",\"category\":\"technical-debt\",\"path\":\"src/app.cs\",\"symbol\":null,\"evidence\":\"parts-v1:abc\"}",
+      "fingerprint": "fp1:36008c7e12b3b947fa52bdc8032d07ebf56634e170abe42bb82f5a5c4befdf13"
+    },
+    {
+      "producer": "barc.markers/todo",
+      "category": "maintainability",
+      "path": "src/app.cs",
+      "symbol": null,
+      "evidence": "parts-v1:abc",
+      "canonical": "{\"v\":1,\"producer\":\"barc.markers/todo\",\"category\":\"maintainability\",\"path\":\"src/app.cs\",\"symbol\":null,\"evidence\":\"parts-v1:abc\"}",
+      "fingerprint": "fp1:ee505daa2b6e6b976aa6f69eb395ad78d1f43e44a2e043e09d680d9e4d560e29"
+    },
+    {
+      "producer": "barc.markers/todo",
+      "category": "technical-debt",
+      "path": "src/App.cs",
+      "symbol": null,
+      "evidence": "parts-v1:abc",
+      "canonical": "{\"v\":1,\"producer\":\"barc.markers/todo\",\"category\":\"technical-debt\",\"path\":\"src/App.cs\",\"symbol\":null,\"evidence\":\"parts-v1:abc\"}",
+      "fingerprint": "fp1:18fb92f40aa03323aa94b8d72b80c983114ac78f8fbbbb0f65e53f5319e0e59c"
+    },
+    {
+      "producer": "barc.markers/todo",
+      "category": "technical-debt",
+      "path": "src/app.cs",
+      "symbol": null,
+      "evidence": "parts-v1:abd",
+      "canonical": "{\"v\":1,\"producer\":\"barc.markers/todo\",\"category\":\"technical-debt\",\"path\":\"src/app.cs\",\"symbol\":null,\"evidence\":\"parts-v1:abd\"}",
+      "fingerprint": "fp1:75b6d7b9efd44c9e5a021ed1e6cd599d40db0276e9a190efc8660b777848ea18"
+    },
+    {
+      "producer": "sarif:CodeQL/js/sql-injection",
+      "category": "security",
+      "path": "web/db.js",
+      "symbol": "query",
+      "evidence": "code-v1:85a41ef93b590a75858c79c3da930f454ab0eafefe37b4f95eda4e485b06189a",
+      "canonical": "{\"v\":1,\"producer\":\"sarif:CodeQL/js/sql-injection\",\"category\":\"security\",\"path\":\"web/db.js\",\"symbol\":\"query\",\"evidence\":\"code-v1:85a41ef93b590a75858c79c3da930f454ab0eafefe37b4f95eda4e485b06189a\"}",
+      "fingerprint": "fp1:1435e81845b3542f7d92b1716b3992489149f065d0772df8063528de1139f25b"
+    },
+    {
+      "producer": "ai-discovery",
+      "category": "correctness",
+      "path": "lib/parse.py",
+      "symbol": "parse_int",
+      "evidence": "code-v1:dec33edab5f87984ca4e27d43d5c2a02c4d4ce391fd011070656a27d7d3ed59f",
+      "canonical": "{\"v\":1,\"producer\":\"ai-discovery\",\"category\":\"correctness\",\"path\":\"lib/parse.py\",\"symbol\":\"parse_int\",\"evidence\":\"code-v1:dec33edab5f87984ca4e27d43d5c2a02c4d4ce391fd011070656a27d7d3ed59f\"}",
+      "fingerprint": "fp1:2d59f179e3573fa21e721fa99df69526f9051474ac83bddb7ecf2f806da5e917"
+    },
+    {
+      "producer": "barc.dependencies/outdated",
+      "category": "dependencies",
+      "path": "package.json",
+      "symbol": null,
+      "evidence": "parts-v1:ad42769a65bf77de9f1342d321a3b1a8052d2d7a3c9a526b700228850665177e",
+      "canonical": "{\"v\":1,\"producer\":\"barc.dependencies/outdated\",\"category\":\"dependencies\",\"path\":\"package.json\",\"symbol\":null,\"evidence\":\"parts-v1:ad42769a65bf77de9f1342d321a3b1a8052d2d7a3c9a526b700228850665177e\"}",
+      "fingerprint": "fp1:f94e98fef220da5a0103d98c3633bd4edcd9b094e36bab1d836b163b02b63d1d"
+    },
+    {
+      "producer": "barc.docs/broken-link",
+      "category": "documentation",
+      "path": "docs/README.md",
+      "symbol": null,
+      "evidence": "parts-v1:fe1390d0434bbaa943fe8c9b0273b1f6f1efec86ab9880c83529522aa850ac20",
+      "canonical": "{\"v\":1,\"producer\":\"barc.docs/broken-link\",\"category\":\"documentation\",\"path\":\"docs/README.md\",\"symbol\":null,\"evidence\":\"parts-v1:fe1390d0434bbaa943fe8c9b0273b1f6f1efec86ab9880c83529522aa850ac20\"}",
+      "fingerprint": "fp1:4b048919ef650aa8e35b01c176efcfbf814eb087192d20c581c0b871f250c7d0"
+    },
+    {
+      "producer": "quote\"and\\backslash",
+      "category": "testing",
+      "path": "a b/c.txt",
+      "symbol": "sym\"bol",
+      "evidence": "key\\x",
+      "canonical": "{\"v\":1,\"producer\":\"quote\\\"and\\\\backslash\",\"category\":\"testing\",\"path\":\"a b/c.txt\",\"symbol\":\"sym\\\"bol\",\"evidence\":\"key\\\\x\"}",
+      "fingerprint": "fp1:7efb3622d4ef3e21db34c54e4225434516e693b72fb305501b38401942a7e4fc"
+    },
+    {
+      "producer": "barc.markers/todo",
+      "category": "technical-debt",
+      "path": "caf\u00e9/na\u00efve.cs",
+      "symbol": null,
+      "evidence": "k",
+      "canonical": "{\"v\":1,\"producer\":\"barc.markers/todo\",\"category\":\"technical-debt\",\"path\":\"caf\u00e9/na\u00efve.cs\",\"symbol\":null,\"evidence\":\"k\"}",
+      "fingerprint": "fp1:9021a2487d5a75bc09112222863bde3d76509ead48f4359e705f3a4693de68c2"
+    },
+    {
+      "producer": "barc.markers/todo",
+      "category": "technical-debt",
+      "path": "cafe\u0301/nai\u0308ve.cs",
+      "symbol": null,
+      "evidence": "k",
+      "canonical": "{\"v\":1,\"producer\":\"barc.markers/todo\",\"category\":\"technical-debt\",\"path\":\"cafe\u0301/nai\u0308ve.cs\",\"symbol\":null,\"evidence\":\"k\"}",
+      "fingerprint": "fp1:6995a1561839f8cba4e98ee546b2293adb4801b579b9a0f9b111d48a9710c375"
+    },
+    {
+      "producer": "barc.markers/todo",
+      "category": "technical-debt",
+      "path": "src/emoji\ud83d\ude00.cs",
+      "symbol": "\u03a9mega",
+      "evidence": "k",
+      "canonical": "{\"v\":1,\"producer\":\"barc.markers/todo\",\"category\":\"technical-debt\",\"path\":\"src/emoji\ud83d\ude00.cs\",\"symbol\":\"\u03a9mega\",\"evidence\":\"k\"}",
+      "fingerprint": "fp1:77684ea8bdca988aa7f8731885c5f562357dabff21b17e6fc4c77c5e42f499f1"
+    },
+    {
+      "producer": "barc.duplication/tokens",
+      "category": "duplication",
+      "path": ".github/x.yml",
+      "symbol": "A.B<T>.C(int, string)",
+      "evidence": "parts-v1:5fa5868bc98cded98b5f68d744780caa3701b069f37ce5bff84eeeabf8fb293f",
+      "canonical": "{\"v\":1,\"producer\":\"barc.duplication/tokens\",\"category\":\"duplication\",\"path\":\".github/x.yml\",\"symbol\":\"A.B<T>.C(int, string)\",\"evidence\":\"parts-v1:5fa5868bc98cded98b5f68d744780caa3701b069f37ce5bff84eeeabf8fb293f\"}",
+      "fingerprint": "fp1:e024c79c8a2f28cc923d20222c0b18fd4de0755859362e71f2ab9df87382a7de"
+    }
+  ],
+  "code_excerpts": [
+    {
+      "excerpt": "int x = 1;",
+      "key": "code-v1:b1b0343cdc338c1cb48ffa1c209b965d071e9baac0d96f8c3fb879ab8d3d60f5"
+    },
+    {
+      "excerpt": "int x = 1;\r\n",
+      "key": "code-v1:b1b0343cdc338c1cb48ffa1c209b965d071e9baac0d96f8c3fb879ab8d3d60f5"
+    },
+    {
+      "excerpt": "  int   x =\t1;  \n\n",
+      "key": "code-v1:b1b0343cdc338c1cb48ffa1c209b965d071e9baac0d96f8c3fb879ab8d3d60f5"
+    },
+    {
+      "excerpt": "if (a)\r\n{\r\n    b();\r\n}",
+      "key": "code-v1:79f833a3828a59b4d8012f84fe55d3eb84c4909bc738a39cd25e73e5e7d04398"
+    },
+    {
+      "excerpt": "if (a)\n{\n\tb();\n}\n",
+      "key": "code-v1:79f833a3828a59b4d8012f84fe55d3eb84c4909bc738a39cd25e73e5e7d04398"
+    },
+    {
+      "excerpt": "if (a)\r{\r  b();\r}",
+      "key": "code-v1:79f833a3828a59b4d8012f84fe55d3eb84c4909bc738a39cd25e73e5e7d04398"
+    },
+    {
+      "excerpt": "caf\u00e9 = 1",
+      "key": "code-v1:8811f6e96763d67a25b9eeaeeb2aeb29fcb15b9cee6e4c6e9275eefe121a1f1b"
+    }
+  ],
+  "parts": [
+    {
+      "parts": [
+        "a|b",
+        "c"
+      ],
+      "key": "parts-v1:09df22c2b95e0a512649a8ef7d4ebb8be32d34b9c6f16365c7511daea1f40b2c"
+    },
+    {
+      "parts": [
+        "a",
+        "b|c"
+      ],
+      "key": "parts-v1:10781194e477c18062fe1ebc76fc4fac26397da2ac3635deef7155daff3b5ab2"
+    },
+    {
+      "parts": [
+        "npm",
+        "left-pad",
+        "<1.3.0"
+      ],
+      "key": "parts-v1:ad42769a65bf77de9f1342d321a3b1a8052d2d7a3c9a526b700228850665177e"
+    },
+    {
+      "parts": [
+        ""
+      ],
+      "key": "parts-v1:055539df4a0b804c58caf46c0cd2941af10d64c1395ddd8e50b5f55d945841e6"
+    },
+    {
+      "parts": [
+        "quote\"",
+        "back\\slash"
+      ],
+      "key": "parts-v1:7365762574c818a02b8512f102ab2181f29c21f12b10275be795301a42db4ca7"
+    }
+  ]
+}

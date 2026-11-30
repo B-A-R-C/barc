@@ -1,0 +1,75 @@
+# Normative examples for BARC path pattern syntax v1 (Barc.Core.Paths.PathPattern).
+# Format: pattern<TAB>path<TAB>expected. Lines starting with '#' are comments. \uXXXX escapes are decoded.
+# --- literal segments, ordinal
+src/app.cs	src/app.cs	true
+src/app.cs	src/app.cs.bak	false
+src/app.cs	src/app	false
+src	src	true
+src	src/app.cs	false
+# --- '*' matches within one segment, never '/'
+src/*.cs	src/app.cs	true
+src/*.cs	src/.cs	true
+src/*.cs	src/lib/app.cs	false
+src/*	src/app	true
+src/*	src	false
+*/bin	app/bin	true
+*/bin	a/b/bin	false
+a*b	ab	true
+a*b	aXYZb	true
+a*b	aXYZbc	false
+*a*b*	xxaxxbxx	true
+*a*b*	xxbxxaxx	false
+# --- '?' matches exactly one character (Unicode scalar), never '/'
+file?.txt	file1.txt	true
+file?.txt	file.txt	false
+file?.txt	file12.txt	false
+a?b	a/b	false
+caf?	caf\u00e9	true
+x?y	x\U0001F600y	true
+x??y	x\U0001F600y	false
+# --- '**' as a whole segment matches zero or more segments
+src/**	src	true
+src/**	src/a	true
+src/**	src/a/b/c.cs	true
+src/**	srcx/a	false
+src/**	lib/src/a	false
+**/x	x	true
+**/x	a/b/x	true
+**/x	a/b/xy	false
+**/bin/**	bin	true
+**/bin/**	a/bin/b/c	true
+**/bin/**	a/binary/c	false
+a/**/b	a/b	true
+a/**/b	a/x/y/b	true
+a/**/b	a/x/y/c	false
+**	anything/at/all	true
+**	x	true
+**/**/x	x	true
+src/**/*.cs	src/app.cs	true
+src/**/*.cs	src/a/b/app.cs	true
+src/**/*.cs	src/a/b/app.csx	false
+# --- a pattern without '/' matches only at the repository root
+*.lock	a.lock	true
+*.lock	src/a.lock	false
+package-lock.json	package-lock.json	true
+package-lock.json	web/package-lock.json	false
+# --- dotfiles are not special
+*	..hidden	true
+*	.env	true
+**/*.yml	.github/workflows/ci.yml	true
+src/*	.src	false
+# --- case-sensitive on every platform
+Src/**	src/x	false
+src/**	Src/x	false
+README.md	readme.md	false
+*.CS	app.cs	false
+# --- exact Unicode code points; no normalization (patterns are ASCII, paths are compared as stored)
+caf*	caf\u00e9	true
+caf*	cafe\u0301	true
+cafe	cafe\u0301	false
+# --- protected-path patterns
+**/.git/**	.git/config	true
+**/.git/**	vendor/lib/.git/hooks/pre-commit	true
+**/.git/**	x.git/config	false
+**/.gitattributes	docs/.gitattributes	true
+**/.gitattributes	docs/.gitattributes.bak	false

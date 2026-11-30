@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Barc.Persistence.Sqlite: SQLite implementation of the Barc.Core state store port (ADR-0003, ADR-0014). -->
+  <PropertyGroup>
+    <RootNamespace>Barc.Persistence.Sqlite</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Barc.Core\Barc.Core.csproj" />
+    <PackageReference Include="Microsoft.Data.Sqlite" />
+  </ItemGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="Migrations\*.sql" LogicalName="Barc.Persistence.Sqlite.Migrations.%(Filename)%(Extension)" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="Barc.Persistence.Sqlite.Tests" />
+  </ItemGroup>
+</Project>

@@ -19,7 +19,8 @@ namespace Barc.Core.Tasks;
 /// <item>Agents never mark work as accepted: <see cref="TaskState.Completed"/> is reached only through
 /// a human decision or an external platform event (e.g. a merge performed by a human).</item>
 /// <item>Retrying a failed or blocked task returns it to <see cref="TaskState.Planned"/>, so execution
-/// always requires a fresh authorization.</item>
+/// always requires a fresh authorization. An authorized task also returns to <see cref="TaskState.Planned"/> when
+/// its plan is revised or its risk is raised (BARC-021), which invalidates the authorization.</item>
 /// </list>
 /// </para>
 /// </remarks>
@@ -31,7 +32,7 @@ public static class TaskLifecycle
             [TaskState.Discovered] = Set(TaskState.Evaluated, TaskState.Rejected, TaskState.Deferred, TaskState.Superseded),
             [TaskState.Evaluated] = Set(TaskState.Planned, TaskState.Rejected, TaskState.Deferred, TaskState.Superseded),
             [TaskState.Planned] = Set(TaskState.Authorized, TaskState.Rejected, TaskState.Deferred, TaskState.Blocked, TaskState.Superseded),
-            [TaskState.Authorized] = Set(TaskState.Executing, TaskState.Rejected, TaskState.Deferred, TaskState.Blocked, TaskState.Superseded),
+            [TaskState.Authorized] = Set(TaskState.Executing, TaskState.Planned, TaskState.Rejected, TaskState.Deferred, TaskState.Blocked, TaskState.Superseded),
             [TaskState.Executing] = Set(TaskState.Validating, TaskState.Failed, TaskState.Blocked),
             [TaskState.Validating] = Set(TaskState.Review, TaskState.Failed, TaskState.Blocked),
             [TaskState.Review] = Set(TaskState.Completed, TaskState.Rejected, TaskState.Planned, TaskState.Superseded),

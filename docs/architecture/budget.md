@@ -1,11 +1,14 @@
 # Budget architecture
 
-> **Status:** Implemented in 0.1: `Money` (currency-safe amounts, no implicit conversion) and `CostKind`
-> (`Estimated` / `Reported` / `Billed`) in `Barc.Core.Budget`; validation of the `budget` configuration section
+> **Status:** Implemented: `Money` (currency-safe amounts, no implicit conversion) and `CostKind`
+> (`Estimated` / `Reported` / `Billed`) in 0.1; the usage and cost model — `TokenUsage`, `UsageDimension`,
+> `CostRecord`, `CostSummary` ([BARC-041](../roadmap/tasks/BARC-041.md)); validation of the `budget` configuration section
 > (non-negative limits, nesting `per_task ≤ per_run ≤ daily ≤ monthly`, token limits, timeouts,
 > `reserve_fraction`, and the rule that enabling a provider requires `per_task` and `monthly` limits).
-> · Planned: ledger, scopes, price tables, funding sources, governor, reports
-> ([BARC-041](../roadmap/tasks/BARC-041.md) … [BARC-048](../roadmap/tasks/BARC-048.md),
+> · Implemented: the append-only ledger with reservations ([BARC-043](../roadmap/tasks/BARC-043.md)).
+> · Implemented: budget scopes ([BARC-044](../roadmap/tasks/BARC-044.md)) and price tables ([BARC-042](../roadmap/tasks/BARC-042.md)).
+> · Planned: funding sources, governor, reports, exhaustion defenses
+> ([BARC-045](../roadmap/tasks/BARC-045.md) … [BARC-048](../roadmap/tasks/BARC-048.md),
 > [BARC-093](../roadmap/tasks/BARC-093.md), [BARC-094](../roadmap/tasks/BARC-094.md)). BARC 0.1 spends nothing.
 
 Decision record: [ADR-0011](../decisions/0011-fail-closed-budget-enforcement.md).
@@ -30,75 +33,162 @@ Decision record: [ADR-0011](../decisions/0011-fail-closed-budget-enforcement.md)
 A `Reported` cost still depends on BARC's price table; only `Billed` reflects what the provider actually charged.
 Reports show all available kinds side by side and never sum different kinds.
 
+### Usage and cost model (implemented)
+
+**`TokenUsage`** records usage with five components. Each is a non-negative count or `null`, where `null` means
+"not reported" and is **never** treated as zero:
+
+| Component | Meaning | In `Total`? |
+|---|---|---|
+| `InputTokens` | Input billed at the regular rate (excluding cache reads and writes) | yes |
+| `CachedInputTokens` | Input read from a prompt cache | yes |
+| `CacheWriteTokens` | Input written to a prompt cache | yes |
+| `OutputTokens` | All generated tokens, including reasoning | yes |
+| `ReasoningTokens` | Reasoning subset of output (informational; cannot exceed output) | no — already in output |
+
+The components must not overlap. Providers report usage differently: some include cached tokens in their input
+count, some report reasoning separately. Each provider adapter must therefore normalize to this contract,
+verified against current vendor documentation. A request without prompt caching reports the cache components as
+`0`. `Total` is `null` if any summed component is unknown, so an unknown count can never pass a token limit by
+accident. Adding two usages keeps unknown components unknown.
+
+**`UsageDimension`** names what a price table can price: `input`, `output`, `cached-input`, `cache-write`,
+`reasoning`, `request`. `TokenUsage.Quantity(dimension)` returns the quantity, and a request counts as 1.
+Prices are therefore not tied to a fixed set of properties ([BARC-042](../roadmap/tasks/BARC-042.md)).
+
+**`CostRecord`** is one cost observation: kind, amount, optional usage, provider, model, price table version,
+time and source. Its constructor enforces three rules: amounts are never negative, `Estimated` records must name
+the price table version they were computed from, and `Billed` records must name the billing integration that
+supplied them.
+
+**`CostSummary`** totals records per (kind, currency) into `CostBucket`s. Its API has no method that could total
+across kinds or currencies, and `Money` throws on cross-currency arithmetic.
+
 ## Ledger
 
-The ledger ([BARC-043](../roadmap/tasks/BARC-043.md)) is an append-only sequence of entries in the state store
-([persistence-and-recovery.md](persistence-and-recovery.md)):
+> **Status:** Implemented ([BARC-043](../roadmap/tasks/BARC-043.md)): `IBudgetLedger` and the `BudgetLedger` engine in
+> `Barc.Core.Budget`, with in-memory and SQLite storages. Not yet wired to provider calls; the metered gateway is
+> [BARC-056](../roadmap/tasks/BARC-056.md).
 
-| Entry | Meaning |
-|---|---|
-| `reserve(id, scopes, amount, expires_at)` | Capacity held for a pending action |
-| `commit(id, reported_usage, amount)` | Actual (reported) cost of the action; ≤ reservation unless the provider over-delivered |
-| `release(id, amount)` | Return of unused reserved capacity |
-| `expire(id)` | Reservation abandoned (crash, timeout); treated as **spent** until reconciled |
-| `adjust(scope, amount, reason, actor)` | Operator correction (e.g. after billing reconciliation); always human-attributed |
+The ledger is an append-only sequence of entries in the state store database
+([persistence-and-recovery.md](persistence-and-recovery.md)). Entries are never updated or deleted; SQLite triggers
+enforce this.
 
-Available capacity for a scope = limit − Σ commits − Σ open reservations − Σ expired reservations, per period.
+| Entry | Written by | Meaning |
+|---|---|---|
+| `Initialized` | Operator (human) | The ledger may be used. Until then, and again after state loss, **every reservation is denied**. |
+| `Reserved` | `TryReserveAsync` | Worst-case amount (an estimate) held in every listed scope, with a lease expiry. |
+| `Committed` | `CommitAsync` | Actual reported or billed cost; closes the reservation. If larger than reserved, recorded in full and flagged **overrun**. |
+| `Released` | `ReleaseAsync`; operator `ReleaseExpiredAsync` | Unused reservation returned; closes it. Expired reservations can only be released by an operator, with a reason. |
+| `Expired` | Next successful operation touching the scope | Lease passed without commit or release. Still counts as spent. |
+| `Adjusted` | Operator | Signed correction, e.g. after billing reconciliation. |
+| `OverrunAcknowledged` | Operator | Unblocks a scope blocked by an overrun. |
+
+**Balance of a scope** = Σ committed actual costs + Σ open reservations (including expired ones) + Σ adjustments.
+A reservation succeeds only if, for **every** requested scope, `spent + amount ≤ limit`, the scope's currency matches,
+and the scope is not overrun-blocked. Limits arrive with each request (budget policy, [BARC-044](../roadmap/tasks/BARC-044.md));
+the ledger only guarantees consistent accounting.
+
+```mermaid
+stateDiagram-v2
+  [*] --> Active : TryReserve (fits every scope)
+  Active --> Closed : Commit (actual cost; overrun blocks the scopes)
+  Active --> Closed : Release (unused)
+  Active --> Expired : lease passes (still counts as spent)
+  Expired --> Closed : late Commit (reconciliation)
+  Expired --> Closed : operator ReleaseExpired (actor + reason)
+  Closed --> [*]
+```
+
+Guarantees:
+
+- **Atomic across scopes.** Each operation is one session: a SQLite `BEGIN IMMEDIATE` transaction or an exclusive
+  in-memory session. The balance check and the append it justifies cannot be separated by another writer. A
+  reservation that does not fit every scope appends nothing. Test: 100 concurrent reservations against room for
+  10 yield exactly 10.
+- **Idempotent.** Every operation takes an idempotency key. Its outcome, denials included, is stored with a hash of
+  the request. A replay returns the original outcome and appends nothing; reusing a key for a different request
+  raises `IdempotencyKeyReusedException`.
+- **Fail closed.** Expired leases count as spent, because the call may have happened. An uninitialized ledger denies
+  everything. Currencies are never converted: a mismatch denies the reservation or rejects the commit. Commits
+  must be reported or billed costs, never estimates.
+- **Clock-independent correctness.** Time only decides when a lease counts as expired, and expiry never frees budget.
 
 ```mermaid
 sequenceDiagram
   participant A as Activity (e.g. planner)
-  participant G as Metered gateway
+  participant G as Metered gateway (planned, BARC-056)
   participant L as Budget ledger
   participant P as Provider adapter
   A->>G: SendAsync(request, budget context)
   G->>G: price lookup (unknown ⇒ refuse)
   G->>G: worst case = input tokens + max output tokens
-  G->>L: reserve(worst case, all scopes)
-  alt any scope insufficient
-    L-->>G: denied (scope, available)
+  G->>L: TryReserve(worst case, all scopes)
+  alt any scope insufficient, overrun-blocked or ledger uninitialized
+    L-->>G: ReservationDenied (reason, scope, remaining)
     G-->>A: BudgetExceeded (no call made)
   else reserved
-    L-->>G: reservation id
+    L-->>G: Reservation
     G->>P: request
     P-->>G: response + reported usage
-    G->>L: commit(reported cost)
-    G->>L: release(remainder)
+    G->>L: Commit(reported cost) — closes the reservation
     G-->>A: response
   end
-  Note over G,L: No usage reported ⇒ commit full reservation, flag model degraded
-  Note over L: Crash before commit ⇒ reservation expires and counts as spent
+  Note over G,L: No usage reported ⇒ commit the full reservation, flag model degraded (BARC-056)
+  Note over L: Crash before commit ⇒ lease expires and keeps counting as spent
 ```
 
-Over-delivery (reported cost greater than the reservation) is committed in full, recorded as an anomaly, and
-blocks further calls with that model in the run until an operator reviews the price table or adapter.
+An overrun (reported cost greater than the reservation) is committed in full and blocks every scope of the
+reservation until an operator acknowledges it (implemented). The gateway will additionally stop using that model
+for the rest of the run ([BARC-056](../roadmap/tasks/BARC-056.md)).
 
 ## Scopes and periods
 
-[BARC-044](../roadmap/tasks/BARC-044.md). Each reservation applies to every scope that contains the action:
+> **Status:** Implemented ([BARC-044](../roadmap/tasks/BARC-044.md)): `BudgetPlanner` derives the scopes and
+> limits of a call, and `BudgetGate` reserves money and tokens against them. Provider and organization scopes are
+> planned; they need policy keys that schema v1 does not have.
+
+Every provider call reserves its worst case in **every** scope that contains it. The ledger accepts the
+reservation only if all of them have room:
 
 ```mermaid
 flowchart TD
-  ORG[organization / month<br/>central policy] --> REPO[repository / month]
-  REPO --> DAY[repository / UTC day]
-  DAY --> RUN[run]
-  RUN --> TASK[task]
-  ORG --> PROV[provider / month<br/>central policy]
+  MONTH["repository / UTC month<br/>limits.monthly"] --> DAY["repository / UTC day<br/>limits.daily"]
+  DAY --> RUN["run<br/>limits.per_run"]
+  RUN --> TASK["task<br/>limits.per_task"]
+  RUN -.-> TRUN["tokens / run<br/>tokens.per_run"]
+  TASK -.-> TTASK["tokens / task<br/>tokens.per_task"]
 ```
 
-- Periods are UTC calendar days and months. A reservation is attributed to the period in which it was made.
-- Repository limits come from `.barc/config.yaml`; organization and provider limits from central policy. The
-  effective limit for any scope is the minimum of all layers ([configuration.md](configuration.md)).
-- Token limits (`budget.tokens`) and wall-clock limits (`budget.execution`) are enforced alongside money by the
-  execution governor ([BARC-046](../roadmap/tasks/BARC-046.md)); exceeding any one stops the action.
-- Concurrency (`max_concurrent_tasks`) bounds simultaneous reservations as well as simultaneous executions.
+| Scope | Key | Limit |
+|---|---|---|
+| Task | `task:<task id>` | effective `per_task` |
+| Run | `run:<run id>` | effective `per_run` |
+| Day | `repository:<owner/name>/day:<yyyy-MM-dd>` | effective `daily`, reduced for proactive work |
+| Month | `repository:<owner/name>/month:<yyyy-MM>` | effective `monthly`, reduced for proactive work |
+| Tokens per task / run | `tokens/task:<id>`, `tokens/run:<id>` | `tokens.per_task`, `tokens.per_run` (only if set) |
+
+- **Effective limits** come from the effective policy ([BARC-014](../roadmap/tasks/BARC-014.md)): the minimum of
+  central policy, matching per-repository overrides and repository configuration. A money limit that **no layer
+  sets is zero**, so an enabled provider without, say, a `per_run` limit anywhere cannot spend at all.
+- **Periods are UTC.** A day is `[00:00, 24:00)` UTC and a month is the UTC calendar month; local time zones are
+  never used, so daylight-saving changes cannot create a double or missing budget. A call belongs to the period in
+  which its reservation is made.
+- **Day and month keys include the repository identity**, so repositories that share one state store never share a
+  daily or monthly budget. Central `budget.limits` are per-repository caps in schema v1. An organization-wide total
+  would need its own policy key and an `organization/…` scope (follow-up).
+- **Tokens** are enforced through the same ledger in the unit `XTK`, which is never mixed with or converted to
+  money. `BudgetGate` reserves money first, then tokens; if tokens are denied, the money reservation is released,
+  so a denied call holds nothing. Denials name the exact scope and the remaining amount.
+- Wall-clock and concurrency limits (`budget.execution`) are enforced by the execution governor
+  ([BARC-046](../roadmap/tasks/BARC-046.md)).
 
 ### Reserve fraction
 
 `reserve_fraction` holds back part of each period's repository budget for **reactive** work (CI failures,
-security advisories). Proactive discovery and improvements may only use `limit × (1 − reserve_fraction)`;
-reactive runs may use the full limit. This prevents a busy discovery schedule from leaving no budget to respond
-to a broken build.
+security advisories). For day and month scopes, proactive discovery and improvements may use only
+`limit × (1 − reserve_fraction)`, rounded down; reactive runs may use the full limit. Task and run limits are not
+reduced. This prevents a busy discovery schedule from leaving no budget to respond to a broken build.
 
 ## Fail-closed rules
 
@@ -107,21 +197,42 @@ to a broken build.
 | No price for the resolved model | Refuse the call |
 | Request without a maximum output size | Refuse the call |
 | Provider reports no usage | Commit the full reservation; mark degraded |
-| Ledger for the current period missing or unreadable | Assume the period is exhausted until an operator restores or explicitly resets it |
+| Ledger missing (new or lost state store) | Every reservation is denied until an operator initializes the ledger (implemented, BARC-043) |
 | Clock skew or period ambiguity | Attribute to the more restrictive period |
 | Currency mismatch between price table and budget | Refuse; no implicit conversion (`Money` throws) |
 | Provider enabled without `per_task` and `monthly` limits | Configuration invalid (implemented: `CFG0100`) |
 
 ## Price tables
 
-[BARC-042](../roadmap/tasks/BARC-042.md). Prices are operator-supplied data, never code:
+> **Status:** Implemented ([BARC-042](../roadmap/tasks/BARC-042.md)): `PriceTableLoader` (`Barc.Configuration.Pricing`),
+> `PriceTable` lookup and `CostEstimator` (`Barc.Core.Budget`). Not yet used for reservations: the metered gateway is
+> [BARC-056](../roadmap/tasks/BARC-056.md).
 
-- versioned file referenced from central policy, with `effective_from` dates per entry;
-- keyed by provider id + model id, with separate input, output and (if applicable) cached-input prices, plus the
-  unit (e.g. per million tokens) and currency;
-- the entry effective at reservation time is used and recorded in the ledger entry, so historical reports stay
-  reproducible when prices change;
-- BARC ships **no** default prices. Example files use clearly fictional values.
+Prices are operator-supplied data, never code. BARC ships **no** prices: the example
+[`examples/policy/prices.yaml`](../../examples/policy/prices.yaml) uses clearly fictitious values, and a test checks that
+production budget and pricing code contains no decimal literals.
+
+- **Operator-only.** The file is referenced by the central policy (`price_table`, resolved relative to the policy
+  file). A table inside the analyzed repository is rejected (`PRC0001`), and repository configuration has no
+  price keys at all. Parsing uses the same hardened YAML pipeline as every BARC file, with a 1 MiB limit.
+- **Format** ([`schemas/barc-prices.v1.schema.json`](../../schemas/barc-prices.v1.schema.json)): `schema_version`,
+  an operator-chosen `version` that is recorded on every estimate, one `currency` for the whole table, and entries
+  keyed by provider, model (opaque, compared ordinally) and billing model. Each entry has prices per million tokens
+  for `input` and `output` (required) and optionally `cached_input`, `cache_write` and `reasoning`, plus an optional
+  `per_request` charge.
+- **Effective intervals** are half-open `[effective_from, effective_until)` in UTC. Timestamps must carry an
+  explicit offset; `effective_until: null` means open-ended. Overlapping intervals for the same key are rejected
+  with the location of the offending entry (`PRC0106`).
+- **Lookup** (`IPriceTable.TryGetPrice`) returns the price in effect, or `Unknown` with a reason: `no-entry`,
+  `not-yet-effective` or `expired`. Callers must treat any unknown as "no spend permitted".
+- **Estimation** (`CostEstimator.Estimate`) produces an `Estimated` `CostRecord` that carries the table version. It is
+  biased against under-estimation:
+  - any unknown quantity in a billable dimension makes the estimate unknown;
+  - a non-zero quantity in a dimension the price does not cover makes it unknown, never zero;
+  - amounts are computed in `decimal` and rounded **up** to 6 decimal places.
+  Reasoning tokens are part of output, so they cost the output price unless the table prices `reasoning`
+  separately; then they use that price and the remaining output the output price.
+- **Audit.** `PriceTable.SourceHash` (SHA-256 of the file) and `Version` identify exactly which prices were used.
 
 ## Funding sources and promotional credits
 

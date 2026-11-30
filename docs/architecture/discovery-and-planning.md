@@ -1,7 +1,8 @@
 # Discovery and planning
 
-> **Status:** Implemented in 0.1: the `Finding` record, `FindingCategory`, the `FindingFingerprint` value format and
-> discovery-related configuration (`discovery.*`, `risk.*`). Everything else on this page is planned (M3, M6).
+> **Status:** Implemented: the `Finding` record, `FindingCategory`, discovery-related configuration (`discovery.*`,
+> `risk.*`) and **fingerprint algorithm v1** (§3, [BARC-020](../roadmap/tasks/BARC-020.md)). Everything else on this
+> page is planned (M3, M6).
 
 Discovery produces **findings** (evidence-backed observations). Planning turns selected findings into **tasks**
 with bounded plans. Neither step authorizes anything: authorization is a separate lifecycle transition that only
@@ -53,23 +54,58 @@ and model selection.
 ## 3. Fingerprints and deduplication
 
 A fingerprint must be **stable** when unrelated code moves and **different** when the problem differs.
-Fingerprint v1 ([BARC-020](../roadmap/tasks/BARC-020.md)) is SHA-256 over a canonical JSON encoding of:
 
-1. algorithm version (`1`);
-2. producer identity (analyzer id and rule id, or `ai-discovery` plus the normalized category);
-3. category;
-4. normalized primary location: repository-relative path (forward slashes, case preserved) plus symbol when
-   available — **not** line numbers, which shift with unrelated edits;
-5. normalized evidence key chosen by the producer, e.g. a hash of the whitespace-normalized code tokens involved.
+### Fingerprint algorithm v1 (normative)
 
-Rules:
+Implemented by `Barc.Core.Findings.FindingFingerprinter`; inputs are `FingerprintInput`.
+
+| Component | Rule |
+|---|---|
+| `producer` | Analyzer and rule identity, e.g. `barc.markers/todo`, `sarif:CodeQL/js/sql-injection`, `ai-discovery`. Required; ≤ 256 characters; no control characters. |
+| `category` | The finding category (`FindingCategory`, kebab-case). |
+| `path` | Primary location as a `RepositoryPath` ([path rules](../operations/configuration-reference.md#path-patterns)): exact, case-sensitive, **no line numbers**. |
+| `symbol` | Optional type/member/function name. Surrounding ASCII whitespace is trimmed; empty means none (`null`). |
+| `evidence` | Producer-defined stable key, normally from `EvidenceKeys` (below). Required; ≤ 1024 characters; no control characters. |
+
+**Canonical form.** The UTF-8 bytes of the JSON object
+
+```text
+{"v":1,"producer":<s>,"category":<s>,"path":<s>,"symbol":<s>|null,"evidence":<s>}
+```
+
+with exactly this key order and no whitespace. Strings are escaped minimally: `"` → `\"`, `\` → `\\`,
+U+0000–U+001F → `\u00xx` (lowercase hex); every other character is written as raw UTF-8. Unpaired UTF-16
+surrogates are rejected.
+
+**Fingerprint.** `fp1:` followed by the lowercase hexadecimal SHA-256 of the canonical bytes.
+
+**Evidence keys.**
+
+| Helper | Result | Normalization |
+|---|---|---|
+| `EvidenceKeys.FromCodeExcerpt(text)` | `code-v1:<sha256 hex>` | CRLF/CR → LF; on each line, runs of ASCII whitespace (space, tab, CR, LF, FF, VT) collapse to one space and are trimmed; empty lines dropped; lines joined with LF |
+| `EvidenceKeys.FromParts(a, b, …)` | `parts-v1:<sha256 hex>` | Hash of the canonical JSON array of the parts, so `["a\|b","c"]` ≠ `["a","b\|c"]` |
+
+**Unicode.** No normalization is applied anywhere. BARC runs with invariant globalization, in which .NET cannot
+normalize, and git treats composed and decomposed names as different paths; v1 therefore treats them as different
+identities, consistently with path matching ([BARC-011](../roadmap/tasks/BARC-011.md)).
+
+**Stability guarantee.** v1 values must remain computable forever. Any change to components, canonical form or
+evidence-key helpers creates a new version (`fp2:`, `code-v2:` …) with a documented mapping strategy. The canonical
+encoder is hand-written so that runtime upgrades cannot change the bytes. Golden vectors in
+[`FingerprintGoldenVectors.json`](../../tests/Barc.Core.Tests/Findings/FingerprintGoldenVectors.json) were produced by
+an independent implementation of this specification and are asserted on Linux, Windows and macOS.
+
+### Deduplication rules
 
 - Two findings with the same fingerprint are the same finding; intake keeps the earliest and appends observations.
 - Renames are handled by producers that emit symbol-based keys; path-only keys deliberately treat a moved file as
   a new location, after which the old fingerprint becomes stale and is closed as `Superseded`.
-- AI-produced findings get fingerprints from the *verified* location and evidence, never from model-generated
-  text, so rewording does not create "new" findings.
-- The version prefix allows a new algorithm without colliding with stored fingerprints; migrations map old to new.
+- AI-produced findings get fingerprints from the *verified* location and evidence (`FromCodeExcerpt` over the cited
+  code as it exists in the repository), never from model-generated text, so rewording does not create "new" findings.
+- Collision resistance matters because fingerprints drive suppression: an attacker who could force a collision
+  could suppress a real finding. SHA-256 over an unambiguous encoding prevents both collisions and
+  separator-ambiguity attacks.
 
 ## 4. Evidence verification (AI findings)
 

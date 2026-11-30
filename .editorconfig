@@ -51,7 +51,14 @@ dotnet_naming_symbols.private_static_readonly.applicable_kinds = field
 dotnet_naming_symbols.private_static_readonly.applicable_accessibilities = private
 dotnet_naming_symbols.private_static_readonly.required_modifiers = static, readonly
 dotnet_naming_style.pascal.capitalization = pascal_case
-# Order matters: static readonly rule must be evaluated before the generic private field rule.
+dotnet_naming_rule.constants_pascal.symbols = constants
+dotnet_naming_rule.constants_pascal.style = pascal
+dotnet_naming_rule.constants_pascal.severity = error
+dotnet_naming_symbols.constants.applicable_kinds = field, local
+dotnet_naming_symbols.constants.applicable_accessibilities = *
+dotnet_naming_symbols.constants.required_modifiers = const
+# Order matters: constant and static readonly rules must be evaluated before the generic private field rule.
+dotnet_naming_rule.constants_pascal.priority = 0
 dotnet_naming_rule.private_static_readonly.priority = 1
 dotnet_naming_rule.private_fields_underscore.priority = 2
 

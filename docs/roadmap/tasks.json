@@ -327,7 +327,7 @@
       "title": "Glob path matcher with specified, tested semantics",
       "milestone": "M1",
       "priority": "critical",
-      "status": "planned",
+      "status": "done",
       "dependencies": [
         "BARC-004"
       ],
@@ -356,7 +356,7 @@
       "title": "Central operator policy file: model, loading and validation",
       "milestone": "M1",
       "priority": "critical",
-      "status": "planned",
+      "status": "done",
       "dependencies": [
         "BARC-004"
       ],
@@ -370,7 +370,7 @@
       "title": "Effective policy computation: restrictive merge of central policy and repository configuration",
       "milestone": "M1",
       "priority": "critical",
-      "status": "planned",
+      "status": "done",
       "dependencies": [
         "BARC-011",
         "BARC-013"
@@ -459,7 +459,7 @@
       "title": "Finding fingerprint algorithm v1",
       "milestone": "M2",
       "priority": "critical",
-      "status": "planned",
+      "status": "done",
       "dependencies": [
         "BARC-003",
         "BARC-011"
@@ -474,7 +474,7 @@
       "title": "Task aggregate completion: plans, attempts, authorization records and risk changes",
       "milestone": "M2",
       "priority": "critical",
-      "status": "planned",
+      "status": "done",
       "dependencies": [
         "BARC-003"
       ],
@@ -488,7 +488,7 @@
       "title": "State store port and SQLite implementation with schema migrations",
       "milestone": "M2",
       "priority": "critical",
-      "status": "planned",
+      "status": "done",
       "dependencies": [
         "BARC-020",
         "BARC-021"
@@ -546,7 +546,7 @@
       "title": "Repository snapshot identity and staleness detection",
       "milestone": "M2",
       "priority": "high",
-      "status": "planned",
+      "status": "done",
       "dependencies": [
         "BARC-011",
         "BARC-021"
@@ -770,7 +770,7 @@
       "title": "Usage and cost model: token usage and cost records by kind",
       "milestone": "M4",
       "priority": "critical",
-      "status": "planned",
+      "status": "done",
       "dependencies": [
         "BARC-003"
       ],
@@ -784,7 +784,7 @@
       "title": "Operator price table: versioned, effective-dated, never hardcoded",
       "milestone": "M4",
       "priority": "critical",
-      "status": "planned",
+      "status": "done",
       "dependencies": [
         "BARC-041",
         "BARC-013"
@@ -799,7 +799,7 @@
       "title": "Budget ledger with reservations, fail-closed",
       "milestone": "M4",
       "priority": "critical",
-      "status": "planned",
+      "status": "done",
       "dependencies": [
         "BARC-041",
         "BARC-022"
@@ -814,7 +814,7 @@
       "title": "Hierarchical budget scopes and period accounting",
       "milestone": "M4",
       "priority": "critical",
-      "status": "planned",
+      "status": "done",
       "dependencies": [
         "BARC-043",
         "BARC-014"

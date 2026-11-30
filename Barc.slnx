@@ -3,12 +3,15 @@
     <Project Path="src/Barc.Core/Barc.Core.csproj" />
     <Project Path="src/Barc.Configuration/Barc.Configuration.csproj" />
     <Project Path="src/Barc.Cli/Barc.Cli.csproj" />
+    <Project Path="src/Barc.Persistence.Sqlite/Barc.Persistence.Sqlite.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/Barc.Core.Tests/Barc.Core.Tests.csproj" />
     <Project Path="tests/Barc.Configuration.Tests/Barc.Configuration.Tests.csproj" />
     <Project Path="tests/Barc.Cli.Tests/Barc.Cli.Tests.csproj" />
     <Project Path="tests/Barc.Repository.Tests/Barc.Repository.Tests.csproj" />
+    <Project Path="tests/Barc.Persistence.Sqlite.Tests/Barc.Persistence.Sqlite.Tests.csproj" />
+    <Project Path="tests/Barc.Persistence.Sqlite.CrashHelper/Barc.Persistence.Sqlite.CrashHelper.csproj" />
   </Folder>
   <Folder Name="/solution-items/">
     <File Path="Directory.Build.props" />

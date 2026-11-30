@@ -9,7 +9,8 @@
   "$defs": {
     "identifier": { "type": "string", "pattern": "^[a-z][a-z0-9]*(-[a-z0-9]+)*$", "maxLength": 64 },
     "duration": { "type": "string", "pattern": "^[0-9]{1,9}(s|m|h|d)$", "description": "A positive integer followed by s, m, h or d, at most 366d." },
-    "pathPattern": { "type": "string", "minLength": 1, "maxLength": 512, "description": "Repository-relative glob using forward slashes. No leading '/', no '.' or '..' segments." },
+    "pathPattern": { "type": "string", "minLength": 1, "maxLength": 512, "pattern": "^[ -.0-Z^-z|~]([ -Z^-z|~]*[ -.0-Z^-z|~])?$", "description": "Repository-relative glob (syntax v1): printable ASCII, '*', '?', '**' as a whole segment; no character classes, braces, backslashes, or leading/trailing '/'. Full rules: docs/operations/configuration-reference.md#path-patterns." },
+    "repositoryPath": { "type": "string", "minLength": 1, "maxLength": 4096, "pattern": "^[^/\\\\]([^\\\\]*[^/\\\\])?$", "description": "A literal repository-relative path: forward slashes, no leading or trailing '/', no '.' or '..' segments." },
     "pathPatterns": { "type": "array", "items": { "$ref": "#/$defs/pathPattern" } },
     "amount": { "type": "number", "minimum": 0 },
     "risk": { "enum": ["low", "medium", "high", "critical"] },
@@ -30,7 +31,7 @@
       "properties": {
         "run": { "type": "array", "minItems": 1, "items": { "type": "string", "minLength": 1 }, "description": "Executable followed by its arguments. Shell strings are not supported." },
         "timeout": { "$ref": "#/$defs/duration" },
-        "working_directory": { "$ref": "#/$defs/pathPattern" },
+        "working_directory": { "$ref": "#/$defs/repositoryPath" },
         "network": { "type": "boolean", "default": false }
       }
     }

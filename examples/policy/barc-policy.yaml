@@ -1,0 +1,45 @@
+# Example central (operator) policy for BARC. Kept OUTSIDE every analyzed repository and passed explicitly:
+#   barc --policy /etc/barc/barc-policy.yaml …      or      BARC_POLICY_FILE=/etc/barc/barc-policy.yaml
+# Repository configuration can only narrow what this file allows (ADR-0006).
+schema_version: 1
+
+organization:
+  id: example-org
+
+autonomy:
+  max_auto_authorize: low        # none | low | medium (high and critical always need a human)
+  allow_execution: true
+  allow_pull_requests: true
+
+providers:
+  - id: anthropic
+    kind: direct-api
+    billing: api-usage
+    credential: { env: ANTHROPIC_API_KEY }   # the variable NAME only; the secret never appears in this file
+    models:
+      # PLACEHOLDER model ids: replace with current ids from the vendor's documentation.
+      - { id: example-anthropic-model-small, tiers: [economy] }
+      - { id: example-anthropic-model-large, tiers: [standard, frontier] }
+  - id: openai
+    kind: direct-api
+    billing: api-usage
+    credential: { env: OPENAI_API_KEY }
+    models:
+      - { id: example-openai-model, tiers: [standard] }   # PLACEHOLDER
+
+price_table: ./prices.yaml       # resolved relative to this file; format defined by BARC-042
+
+budget:
+  currency: USD
+  limits:
+    per_run: 10
+    daily: 25
+    monthly: 300
+
+network:
+  allowed_hosts: [api.nuget.org, registry.npmjs.org]   # only for sandbox commands that request network access
+
+repositories:                    # optional per-repository overrides; they can only narrow
+  - match: example-org/payments-*
+    budget: { limits: { monthly: 50 } }
+    autonomy: { max_auto_authorize: none, allow_pull_requests: false }

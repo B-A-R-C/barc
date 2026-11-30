@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <RootNamespace>Barc.Persistence.Sqlite.Tests</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Barc.Persistence.Sqlite\Barc.Persistence.Sqlite.csproj" />
+    <ProjectReference Include="..\Barc.Persistence.Sqlite.CrashHelper\Barc.Persistence.Sqlite.CrashHelper.csproj" />
+    <PackageReference Include="xunit.v3" />
+  </ItemGroup>
+  <ItemGroup>
+    <Using Include="Xunit" />
+  </ItemGroup>
+</Project>

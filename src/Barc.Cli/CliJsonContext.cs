@@ -12,6 +12,7 @@ namespace Barc.Cli;
     DefaultIgnoreCondition = JsonIgnoreCondition.Never)]
 [JsonSerializable(typeof(VersionInfo))]
 [JsonSerializable(typeof(ValidationReport))]
+[JsonSerializable(typeof(PolicyValidationReport))]
 internal sealed partial class CliJsonContext : JsonSerializerContext
 {
     /// <summary>

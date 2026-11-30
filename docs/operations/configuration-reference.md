@@ -4,7 +4,7 @@
 > The *behavior* the keys control (discovery, execution, providers, budgets, pull requests, review) is
 > **planned**; enabling `execution`, `pull_requests` or an AI provider today produces a `CFG0200` warning
 > because the setting has no effect yet. Central operator policy is planned
-> ([BARC-013](../roadmap/tasks/BARC-013.md), [BARC-014](../roadmap/tasks/BARC-014.md)).
+> ([BARC-014](../roadmap/tasks/BARC-014.md)).
 
 Related: [configuration architecture](../architecture/configuration.md) ·
 [ADR-0005](../decisions/0005-repository-configuration-format.md) ·
@@ -143,16 +143,18 @@ Model selection:
 
 ## `budget`
 
-Budgets are enforced fail-closed by the planned ledger ([ADR-0011](../decisions/0011-fail-closed-budget-enforcement.md),
-[M4](../roadmap/roadmap.md#m4)). A limit that is not set means **no spending is permitted** in that scope.
+Budgets are enforced fail-closed by the budget ledger and scope planner ([ADR-0011](../decisions/0011-fail-closed-budget-enforcement.md),
+[budget architecture](../architecture/budget.md#scopes-and-periods)). Each limit combines with central policy by
+**minimum**. A money limit that is set in **no** layer, neither here nor in central policy, is **zero**: no spending
+is permitted in that scope. A token limit set nowhere means no token limit (money limits still apply).
 
 | Key | Type | Default | Constraints |
 |---|---|---|---|
 | `currency` | ISO 4217 code | `USD` | Three uppercase letters (`CFG0105`). Applies to all amounts. No currency conversion is ever performed. |
 | `limits.per_task` | amount | unset | ≥ 0 (`CFG0103`). |
 | `limits.per_run` | amount | unset | ≥ 0. |
-| `limits.daily` | amount | unset | ≥ 0. UTC day. |
-| `limits.monthly` | amount | unset | ≥ 0. UTC calendar month. |
+| `limits.daily` | amount | unset | ≥ 0. UTC day `[00:00, 24:00)`, per repository. Proactive work may use `daily × (1 − reserve_fraction)`. |
+| `limits.monthly` | amount | unset | ≥ 0. UTC calendar month, per repository. Proactive work may use `monthly × (1 − reserve_fraction)`. |
 | `tokens.per_task` | integer | unset | > 0 (`CFG0103`). Input plus output tokens. |
 | `tokens.per_run` | integer | unset | > 0. |
 | `execution.task_timeout` | duration | `30m` | ≤ `24h` (`CFG0103`). |
@@ -184,29 +186,64 @@ Write policy for the planned execution capability.
 
 ### Protected paths
 
-BARC never modifies these, regardless of configuration:
+BARC never modifies these, regardless of configuration or policy (built-in invariant,
+[ADR-0006](../decisions/0006-central-policy-precedence.md), [ADR-0017](../decisions/0017-protect-git-control-files-at-any-depth.md)):
 
 ```text
-.barc/**   .github/**   .git/**   .gitmodules   .gitattributes
+.barc/**   .github/**   **/.git/**   .gitmodules   **/.gitattributes
 ```
 
-A pattern in `paths.allowed` whose **first segment** is `.barc`, `.github`, `.git`, `.gitmodules` or
-`.gitattributes` is rejected with `CFG0107`. Broad patterns such as `**` are accepted; protected paths are
-subtracted when policy is evaluated (planned, [BARC-014](../roadmap/tasks/BARC-014.md)).
+Write permission is decided with this precedence (implemented in `Barc.Core.Paths.WritablePathPolicy`; it will be
+enforced on change sets by [BARC-075](../roadmap/tasks/BARC-075.md)):
+
+1. a **protected** path is never writable;
+2. otherwise a path matching any **`forbidden`** pattern is not writable;
+3. otherwise a path is writable only if it matches an **`allowed`** pattern.
+
+A pattern in `paths.allowed` that explicitly names a protected location is rejected with `CFG0107`, so that
+configuration does not suggest a permission BARC will never grant. BARC judges this by the pattern's shortest
+concrete match (`.github/*` → `.github/x`; `vendor/.git/**` → `vendor/.git`). Broad patterns such as `**`,
+`src/**` or `*/.github/**` are accepted; protected paths are subtracted anyway.
 
 ### Path patterns
 
-Syntactic rules (implemented, `CFG0106`):
+> **Status:** Implemented in 0.2 ([BARC-011](../roadmap/tasks/BARC-011.md)); syntax version 1. The normative
+> examples are the conformance corpus [`glob-conformance.txt`](../../tests/Barc.Core.Tests/Paths/glob-conformance.txt),
+> which the test suite runs on Linux, Windows and macOS.
 
-- not empty or whitespace, at most 512 characters;
-- forward slashes only (no `\`);
-- relative to the repository root: no leading `/`, no drive letter (`C:`);
-- no `.` or `..` segments;
-- no control characters.
+Patterns are matched against repository-relative paths, segment by segment:
 
-Matching semantics (`*`, `**`, `?`, character classes, case sensitivity) are **not implemented yet**; they are
-specified by [BARC-011](../roadmap/tasks/BARC-011.md). Until then, use the conventional forms `dir/**`,
-`**/*.ext` and exact file paths.
+| Syntax | Meaning | Example | Matches | Does not match |
+|---|---|---|---|---|
+| literal | Exact, **case-sensitive** text of one segment | `src/app.cs` | `src/app.cs` | `Src/app.cs`, `src/app.cs.bak` |
+| `*` | Zero or more characters within one segment | `src/*.cs` | `src/app.cs`, `src/.cs` | `src/lib/app.cs` |
+| `?` | Exactly one character (Unicode scalar) within a segment | `file?.txt` | `file1.txt` | `file.txt`, `file12.txt` |
+| `**` | A whole segment matching zero or more segments | `src/**` | `src`, `src/a/b.cs` | `srcx/a`, `lib/src/a` |
+| no `/` | Matches **only at the repository root** (no implicit `**/`) | `*.lock` | `a.lock` | `src/a.lock` |
+
+- Write `**/*.lock` to match at any depth and `dir/**` for a directory and everything below it.
+- Dotfiles are not special: `*` matches `.env`, and `**` descends into `.config/`.
+- Matching is ordinal and case-sensitive on every platform, because git paths are case-sensitive and policy must
+  not depend on the machine evaluating it.
+- Paths are compared exactly as git stores them, without Unicode normalization. To keep this unambiguous,
+  patterns are restricted to **printable ASCII** (use `?` or `*` for other characters), and paths containing the
+  only characters whose canonical form is ASCII (U+212A, U+037E, U+1FEF) are rejected.
+
+Syntax errors (`CFG0106`, with a message naming the problem):
+
+| Rejected | Reason |
+|---|---|
+| empty, longer than 512 characters | — |
+| `[abc]`, `[!x]`, `{a,b}` | Character classes and braces are not supported in v1 (list separate patterns) |
+| `a**b`, `src/**.cs` | `**` must be a whole segment |
+| `dir/` | Trailing `/`; write `dir/**` |
+| `\*`, `src\app` | Backslashes (escapes or Windows separators) |
+| `/etc/**`, `C:/x` | Must be relative to the repository root |
+| `a//b`, `./src`, `src/../x` | Empty, `.` or `..` segments |
+| `café/**`, tabs, control or bidirectional-override characters | Only printable ASCII |
+
+Matching runs in time linear in the path length (no regular expressions, no backtracking), so a pattern cannot
+be used to slow BARC down.
 
 ## `commands`
 
@@ -218,7 +255,7 @@ A mapping from command name to definition. Commands run only inside the planned 
 | *(name)* | identifier | — | `CFG0110`. |
 | `run` | list of strings | **required** | Executable followed by arguments. Must be non-empty, without empty items (`CFG0108`); arguments must not contain NUL, CR or LF (`CFG0108`). A plain string (shell form) is a type mismatch (`CFG0007`): shell strings are not supported. |
 | `timeout` | duration | `15m` | ≤ `6h` (`CFG0103`). |
-| `working_directory` | path | repository root | Same rules as path patterns, and no `*` (`CFG0106`). |
+| `working_directory` | path | repository root | A literal repository-relative path (no pattern syntax): forward slashes, no leading or trailing `/`, no `.`/`..` segments, no control characters (`CFG0106`). |
 | `network` | boolean | `false` | Requests network access; subject to central policy (planned). |
 
 ## `validation`
@@ -291,7 +328,7 @@ from the file does not remove it from git history.
 | `CFG0103` | error | Number out of range. |
 | `CFG0104` | error | Inconsistent limits (budget nesting, tokens, timeouts). |
 | `CFG0105` | error | Invalid currency code. |
-| `CFG0106` | error | Malformed, absolute or escaping path pattern or working directory. |
+| `CFG0106` | error | Invalid path pattern (see [Path patterns](#path-patterns)) or invalid working directory. |
 | `CFG0107` | error | Protected path listed as writable. |
 | `CFG0108` | error | Invalid command definition. |
 | `CFG0109` | error | Reference to an undefined command or to an undefined/disabled provider. |
@@ -303,16 +340,91 @@ from the file does not remove it from git history.
 
 Codes are stable: they are never reused or renumbered. New codes may be added in any release.
 
-## What central policy will add (planned)
+## Central policy file
 
-Repository configuration expresses what a repository **requests**. The operator's central policy
-([BARC-013](../roadmap/tasks/BARC-013.md)) will be supplied outside the repository and hold provider credential
-references, model allowlists and tier→model mappings, price tables, organization budgets, network allowlists and
-maximum autonomy levels. The effective policy ([BARC-014](../roadmap/tasks/BARC-014.md)) is
-built-in invariants ∩ central policy ∩ repository configuration: minimum of limits, intersection of allowlists,
-AND of permissions. `barc config explain` ([BARC-015](../roadmap/tasks/BARC-015.md)) will show each effective
-value and the layer that determined it. Configuration will be read from the default branch at the analyzed commit,
-never from a pull request branch ([ADR-0006](../decisions/0006-central-policy-precedence.md)).
+> **Status:** Implemented ([BARC-013](../roadmap/tasks/BARC-013.md)): loading and validation (`barc policy validate`).
+> Combining it with repository configuration is implemented as a library API ([BARC-014](../roadmap/tasks/BARC-014.md)).
+
+The operator's policy is passed with `--policy <path>` or `BARC_POLICY_FILE` and is never read from the analyzed
+repository. Without either, the built-in conservative policy applies. Example:
+[`examples/policy/barc-policy.yaml`](../../examples/policy/barc-policy.yaml).
+
+| Key | Type | Default | Constraints |
+|---|---|---|---|
+| `schema_version` | integer | **required** | `1` (`POL0100`). |
+| `organization.id` | string | none | 1–100 of `A-Z a-z 0-9 . _ -` (`POL0103`). |
+| `autonomy.max_auto_authorize` | `none`/`low`/`medium` | `none` | `high`/`critical` rejected (`POL0110`). |
+| `autonomy.allow_execution`, `autonomy.allow_pull_requests` | boolean | `false` | Organization ceilings. |
+| `providers[].id` | identifier | **required** | Unique (`POL0104`, `POL0103`). |
+| `providers[].kind`, `providers[].billing` | enum | **required** | As in repository configuration (`POL0101`, `POL0102`). |
+| `providers[].credential.env` | string | none | Environment variable **name** matching `[A-Z_][A-Z0-9_]*` (`POL0105`). No other credential form exists. |
+| `providers[].models[].id` | string | **required** | Opaque vendor id, 1–128 characters, no whitespace, unique per provider (`POL0103`, `POL0104`). |
+| `providers[].models[].tiers` | list of `economy`/`standard`/`frontier` | **required**, ≥ 1 | Unknown tiers rejected (`POL0102`). |
+| `price_table` | path | none | Resolved relative to the policy file (`POL0111`); see [Price table](#price-table). |
+| `budget.currency` | ISO 4217 | `USD` | `POL0108`. |
+| `budget.limits.{per_task,per_run,daily,monthly}` | number ≥ 0 | unset (no organization limit) | Must nest (`POL0108`). |
+| `network.allowed_hosts` | list of host names | `[]` | Exact lowercase DNS names; no scheme, port, path or wildcard (`POL0106`). |
+| `repositories[].match` | path pattern over `owner/name` | **required** | [Path pattern](#path-patterns) syntax (`POL0109`). |
+| `repositories[].budget.limits` | limits | none | May only lower organization limits (`POL0107`). |
+| `repositories[].autonomy` | autonomy | none | May only narrow (`POL0107`). |
+
+| Code | Meaning |
+|---|---|
+| `POL0001` | Policy file is inside the analyzed repository (symbolic links resolved). |
+| `POL0100` | `schema_version` missing or unsupported. |
+| `POL0101` | Required value missing. |
+| `POL0102` | Value is not one of the permitted identifiers (including unknown tiers). |
+| `POL0103` | Malformed identifier (organization, provider, model). |
+| `POL0104` | Duplicate identifier or host. |
+| `POL0105` | Credential reference is not an environment variable name. |
+| `POL0106` | Invalid network host. |
+| `POL0107` | Repository override would widen the organization policy. |
+| `POL0108` | Invalid currency, negative or inconsistent budget limits. |
+| `POL0109` | Invalid repository pattern. |
+| `POL0110` | Automatic authorization above `medium`. |
+| `POL0111` | Invalid file reference. |
+
+Combining with repository configuration ([BARC-014](../roadmap/tasks/BARC-014.md)) narrows requests with warnings, and only
+currency mismatches are errors:
+
+| Code | Severity | Meaning |
+|---|---|---|
+| `POL1001` | warning | Provider (or a model selection's provider) not allowed by central policy; not used. |
+| `POL1002` | warning | Provider declared with a different kind or billing than central policy; not used. |
+| `POL1003` | warning | Explicit model not in the central allowlist; the tier is used instead. |
+| `POL1004` | warning | Execution or pull requests requested but not allowed. |
+| `POL1005` | warning | Automatic authorization lowered. |
+| `POL1006` | warning | A budget limit lowered by central policy or an override. |
+| `POL1007` | warning | A command requests network, but central policy allows no hosts. |
+| `POL1100` | error | Repository and central budgets use different currencies. |
+
+The effective policy is built-in invariants ∩ central policy ∩ repository configuration. The normative per-key rules
+are in [configuration architecture](../architecture/configuration.md#1-three-layers-each-can-only-restrict).
+`barc config explain` ([BARC-015](../roadmap/tasks/BARC-015.md)) will show each effective value and the layer that
+determined it. Configuration will be read from the default branch at the analyzed commit, never from a pull request
+branch ([ADR-0006](../decisions/0006-central-policy-precedence.md)).
+
+## Price table
+
+> **Status:** Implemented ([BARC-042](../roadmap/tasks/BARC-042.md)). Example (fictitious values):
+> [`examples/policy/prices.yaml`](../../examples/policy/prices.yaml).
+
+| Key | Type | Constraints |
+|---|---|---|
+| `schema_version` | integer | `1` (`PRC0100`). |
+| `version` | string | **Required**, 1–100 characters; recorded on every estimate (`PRC0103`). |
+| `currency` | ISO 4217 | **Required**; one currency per table, and entries cannot set their own (`PRC0107`). |
+| `prices[].provider` | identifier | **Required** (`PRC0103`). |
+| `prices[].model` | string | **Required**; opaque vendor id, 1–128 characters, no whitespace (`PRC0103`). |
+| `prices[].billing` | enum | **Required**: `api-usage`, `subscription`, `enterprise-contract`, `self-hosted` (`PRC0101`, `PRC0102`). |
+| `prices[].effective_from` | timestamp | **Required**, with an explicit offset, e.g. `2026-12-01T00:00:00Z` (`PRC0105`). |
+| `prices[].effective_until` | timestamp or `null` | Exclusive end; must be later than `effective_from`; `null` means open-ended (`PRC0105`). |
+| `prices[].per_million_tokens.{input,output}` | number ≥ 0 | **Required** (`PRC0101`, `PRC0104`). |
+| `prices[].per_million_tokens.{cached_input,cache_write,reasoning}` | number ≥ 0 | Optional. Usage in an unpriced dimension makes estimates unknown, never zero. |
+| `prices[].per_request` | number ≥ 0 | Optional; default `0`. |
+
+Intervals for the same provider, model and billing model must not overlap (`PRC0106`). A price table inside the
+analyzed repository is rejected (`PRC0001`). Maximum size: 1 MiB.
 
 ## Evolution
 
