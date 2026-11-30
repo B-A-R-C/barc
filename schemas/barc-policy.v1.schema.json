@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://github.com/B-A-R-C/barc/schemas/barc-policy.v1.schema.json",
   "title": "BARC central operator policy, schema version 1",
-  "description": "Schema for the central policy file (conventionally barc-policy.yaml), passed with --policy or BARC_POLICY_FILE and never read from the analyzed repository. Structural rules only; semantic rules (overrides may only narrow, duplicate ids, budget nesting) are enforced by `barc policy validate`. See docs/architecture/configuration.md.",
+  "description": "Schema for the central policy file (conventionally barc-policy.yaml), passed with --policy or BARC_POLICY_FILE and never read from the analyzed repository. Structural rules only; semantic rules (overrides may only narrow, duplicate ids, budget nesting, limits within organization totals) are enforced by `barc policy validate`. See docs/architecture/configuration.md.",
   "type": "object",
   "additionalProperties": false,
   "required": ["schema_version"],
@@ -15,6 +15,15 @@
       "properties": {
         "per_task": { "$ref": "#/$defs/amount" },
         "per_run": { "$ref": "#/$defs/amount" },
+        "daily": { "$ref": "#/$defs/amount" },
+        "monthly": { "$ref": "#/$defs/amount" }
+      }
+    },
+    "periodLimits": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Totals shared by every repository that uses the same ledger, per UTC day and UTC month, in budget.currency. An unset period has no shared limit. daily must not exceed monthly (POL0108).",
+      "properties": {
         "daily": { "$ref": "#/$defs/amount" },
         "monthly": { "$ref": "#/$defs/amount" }
       }
@@ -34,7 +43,16 @@
     "organization": {
       "type": "object",
       "additionalProperties": false,
-      "properties": { "id": { "type": "string", "pattern": "^[A-Za-z0-9._-]{1,100}$" } }
+      "properties": {
+        "id": { "type": "string", "pattern": "^[A-Za-z0-9._-]{1,100}$" },
+        "budget": {
+          "type": "object",
+          "additionalProperties": false,
+          "description": "Organization-wide totals across all repositories sharing a ledger (optional, added in v1 without a version bump). Requires organization.id (POL0101). Per-repository and provider limits must not exceed them (POL0112).",
+          "properties": { "limits": { "$ref": "#/$defs/periodLimits" } }
+        }
+      },
+      "dependentRequired": { "budget": ["id"] }
     },
     "autonomy": { "$ref": "#/$defs/autonomy" },
     "providers": {
@@ -64,6 +82,12 @@
                 "tiers": { "type": "array", "minItems": 1, "items": { "enum": ["economy", "standard", "frontier"] } }
               }
             }
+          },
+          "budget": {
+            "type": "object",
+            "additionalProperties": false,
+            "description": "Totals for this provider across all repositories sharing a ledger (optional, added in v1 without a version bump). Must not exceed organization.budget.limits (POL0112).",
+            "properties": { "limits": { "$ref": "#/$defs/periodLimits" } }
           }
         }
       }

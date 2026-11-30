@@ -299,6 +299,8 @@ public sealed class EffectivePolicyTests
             var repoAuto = levels[random.Next(levels.Length)];
             var centralAuto = levels[random.Next(levels.Length)];
             var matches = random.Next(2) == 0;
+            decimal?[] organizationTotals = [null, 300m, 1000m];   // never below a generated per-repository limit (POL0112)
+            var organizationMonthly = organizationTotals[random.Next(organizationTotals.Length)];
 
             // Keep generated layers individually valid (nesting per_task <= per_run <= daily <= monthly).
             Array.Sort(repoLimits, (a, b) => (a ?? decimal.MaxValue).CompareTo(b ?? decimal.MaxValue));
@@ -313,7 +315,8 @@ public sealed class EffectivePolicyTests
             }
 
             repoYaml.Append(CultureInfo.InvariantCulture, $"risk: {{ auto_authorize_max: {repoAuto} }}\nbudget: {{ limits: {Limits(repoLimits)} }}\n");
-            var centralYaml = $"autonomy: {{ max_auto_authorize: {centralAuto}, allow_execution: {Bool(centralExecution)}, allow_pull_requests: {Bool(centralPrs)} }}\n" +
+            var centralYaml = (organizationMonthly is { } om ? $"organization: {{ id: org, budget: {{ limits: {{ monthly: {om.ToString(CultureInfo.InvariantCulture)} }} }} }}\n" : string.Empty) +
+                $"autonomy: {{ max_auto_authorize: {centralAuto}, allow_execution: {Bool(centralExecution)}, allow_pull_requests: {Bool(centralPrs)} }}\n" +
                 $"budget: {{ limits: {Limits(centralLimits)} }}\n" +
                 (overrideValue is { } ov ? $"repositories:\n  - {{ match: \"org/*\", budget: {{ limits: {{ monthly: {ov.ToString(CultureInfo.InvariantCulture)} }} }} }}\n" : string.Empty);
 
@@ -336,6 +339,13 @@ public sealed class EffectivePolicyTests
             {
                 Assert.True(policy.Limits.Monthly.Value.Amount <= applied);
             }
+
+            // The planner sees exactly the narrowed per-repository limits; the organization total is central policy's,
+            // whatever the repository asks for, and exists only when central policy defines it.
+            var budget = policy.ToBudgetLimits();
+            Assert.Equal(effective.Select(e => e.Value), new[] { budget.PerTask, budget.PerRun, budget.Daily, budget.Monthly });
+            Assert.Equal(organizationMonthly, budget.Organization?.Limits.Monthly?.Amount);
+            Assert.True(policy.OrganizationBudget is null || policy.OrganizationBudget.Limits.Monthly!.Source.Layer == PolicyLayer.Central);
 
             foreach (var sample in samplePaths.Select(RepositoryPath.Create))
             {

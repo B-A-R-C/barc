@@ -146,13 +146,17 @@ for the rest of the run ([BARC-056](../roadmap/tasks/BARC-056.md)).
 
 > **Status:** Implemented ([BARC-044](../roadmap/tasks/BARC-044.md)): `BudgetPlanner` derives the scopes and
 > limits of a call, and `BudgetGate` reserves money and tokens against them. Provider and organization scopes are
-> planned; they need policy keys that schema v1 does not have.
+> implemented and planned only when central policy sets `providers[].budget.limits` or
+> `organization.budget.limits` (additive schema v1 keys).
 
 Every provider call reserves its worst case in **every** scope that contains it. The ledger accepts the
 reservation only if all of them have room:
 
 ```mermaid
 flowchart TD
+  ORG["organization / UTC day, month<br/>organization.budget.limits (central, optional)"] -.-> PROV
+  ORG -.-> MONTH
+  PROV["provider / UTC day, month<br/>providers[].budget.limits (central, optional)"] -.-> RUN
   MONTH["repository / UTC month<br/>limits.monthly"] --> DAY["repository / UTC day<br/>limits.daily"]
   DAY --> RUN["run<br/>limits.per_run"]
   RUN --> TASK["task<br/>limits.per_task"]
@@ -160,13 +164,15 @@ flowchart TD
   TASK -.-> TTASK["tokens / task<br/>tokens.per_task"]
 ```
 
-| Scope | Key | Limit |
-|---|---|---|
-| Task | `task:<task id>` | effective `per_task` |
-| Run | `run:<run id>` | effective `per_run` |
-| Day | `repository:<owner/name>/day:<yyyy-MM-dd>` | effective `daily`, reduced for proactive work |
-| Month | `repository:<owner/name>/month:<yyyy-MM>` | effective `monthly`, reduced for proactive work |
-| Tokens per task / run | `tokens/task:<id>`, `tokens/run:<id>` | `tokens.per_task`, `tokens.per_run` (only if set) |
+| Scope | Key | Limit | Planned |
+|---|---|---|---|
+| Task | `task:<task id>` | effective `per_task` | always |
+| Run | `run:<run id>` | effective `per_run` | always |
+| Day | `repository:<owner/name>/day:<yyyy-MM-dd>` | effective `daily`, reduced for proactive work | always |
+| Month | `repository:<owner/name>/month:<yyyy-MM>` | effective `monthly`, reduced for proactive work | always |
+| Provider | `provider:<id>/day:<yyyy-MM-dd>`, `provider:<id>/month:<yyyy-MM>` | central `providers[].budget.limits.{daily,monthly}` of the called provider, reduced for proactive work | per period, only if central policy sets it |
+| Organization | `organization:<id>/day:<yyyy-MM-dd>`, `organization:<id>/month:<yyyy-MM>` | central `organization.budget.limits.{daily,monthly}`, reduced for proactive work | per period, only if central policy sets it |
+| Tokens per task / run | `tokens/task:<id>`, `tokens/run:<id>` | `tokens.per_task`, `tokens.per_run` | only if set |
 
 - **Effective limits** come from the effective policy ([BARC-014](../roadmap/tasks/BARC-014.md)): the minimum of
   central policy, matching per-repository overrides and repository configuration. A money limit that **no layer
@@ -174,9 +180,19 @@ flowchart TD
 - **Periods are UTC.** A day is `[00:00, 24:00)` UTC and a month is the UTC calendar month; local time zones are
   never used, so daylight-saving changes cannot create a double or missing budget. A call belongs to the period in
   which its reservation is made.
-- **Day and month keys include the repository identity**, so repositories that share one state store never share a
-  daily or monthly budget. Central `budget.limits` are per-repository caps in schema v1. An organization-wide total
-  would need its own policy key and an `organization/…` scope (follow-up).
+- **Repository day and month keys include the repository identity**, so repositories that share one state store
+  never share a *per-repository* daily or monthly budget: central `budget.limits` are caps for each repository on
+  its own.
+- **Provider and organization keys do not include the repository**, so every repository that shares a ledger draws
+  from the same total. The provider scope counts only calls to that provider (`BudgetContext.ProviderId`); the
+  organization scope counts every call. Repositories that use *different* ledgers (state stores) cannot see each
+  other's spending, so an organization total is only as wide as the ledger it lives in.
+- **Shared totals come from central policy only.** Neither repository configuration nor a central per-repository
+  override can set or lower them, because other repositories share them. Unlike per-repository limits, an unset
+  shared total is *not* zero: it simply plans no scope, and the per-repository scopes still fail closed. Validation
+  rejects per-repository, override and provider day/month limits above the organization total (`POL0112`).
+- **Reserve fraction** applies to every day and month scope (repository, provider, organization): proactive work may
+  use `limit × (1 − reserve_fraction)`, reactive work the full limit. The repository's `reserve_fraction` is used.
 - **Tokens** are enforced through the same ledger in the unit `XTK`, which is never mixed with or converted to
   money. `BudgetGate` reserves money first, then tokens; if tokens are denied, the money reservation is released,
   so a denied call holds nothing. Denials name the exact scope and the remaining amount.

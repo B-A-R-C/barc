@@ -11,6 +11,10 @@ Bootstrap of the project foundation (milestone M0). Version `0.1.0-alpha.0`; no 
 
 ### Added
 
+- Provider and organization budget scopes (BARC-044 follow-up): optional central-policy keys
+  `providers[].budget.limits.{daily,monthly}` and `organization.budget.limits.{daily,monthly}` (additive, no schema
+  version bump; content hashes of policies without them are unchanged); `provider:<id>/…` and `organization:<id>/…`
+  UTC day and month scopes planned only when configured; `BudgetContext.ProviderId`; `POL0112`.
 - Repository snapshots (BARC-026): `Barc.Core.Repositories` with `CommitId` (40 or 64 hex characters),
   `RepositorySnapshot` and its `snap1:` `SnapshotId` over repository, branch, commit, configuration hash and policy
   hash; `ConfigurationHash` over `.barc/config.yaml` and `.barc/tasks/**`; `StalenessEvaluator` returning `Fresh`,

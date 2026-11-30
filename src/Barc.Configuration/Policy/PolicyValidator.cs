@@ -45,14 +45,31 @@ internal sealed partial class PolicyValidator(DiagnosticBag diagnostics, string?
 
         var autonomy = Autonomy(raw.Autonomy, "autonomy");
         var budget = Budget(raw.Budget);
+        var organizationLimits = SharedLimits(raw.Organization?.Budget?.Limits, budget.Currency, "organization.budget.limits");
+        if (organizationLimits.IsSet && raw.Organization?.Id is null)
+        {
+            diagnostics.Error(
+                DiagnosticCodes.PolicyRequiredValueMissing,
+                "organization.id",
+                "'organization.budget' requires 'organization.id': the id names the organization-wide ledger scope.");
+        }
+
+        WithinOrganization(budget.Limits.Daily, budget.Limits.Monthly, organizationLimits, "budget.limits");
+        var providers = Providers(raw.Providers, budget.Currency);
+        for (var i = 0; i < providers.Count; i++)
+        {
+            WithinOrganization(providers[i].Limits.Daily, providers[i].Limits.Monthly, organizationLimits, $"providers[{i}].budget.limits");
+        }
+
         var priceTablePath = PriceTable(raw.PriceTable);
         var policy = new CentralPolicy
         {
             SchemaVersion = version,
             Source = source,
             OrganizationId = organization,
+            OrganizationLimits = organizationLimits,
             Autonomy = new PolicyAutonomy(autonomy.MaxAutoAuthorize, autonomy.AllowExecution ?? false, autonomy.AllowPullRequests ?? false),
-            Providers = Providers(raw.Providers),
+            Providers = providers,
             PriceTableReference = priceTablePath is null ? null : raw.PriceTable,
             PriceTablePath = priceTablePath,
             Budget = budget,
@@ -73,6 +90,12 @@ internal sealed partial class PolicyValidator(DiagnosticBag diagnostics, string?
             w.WriteStartObject();
             w.WriteNumber("schema_version", policy.SchemaVersion);
             w.WriteString("organization", policy.OrganizationId);
+            // Keys added after schema v1 shipped are written only when set, so policies that do not use them keep their hash.
+            if (policy.OrganizationLimits.IsSet)
+            {
+                SharedLimits(w, "organization_limits", policy.OrganizationLimits);
+            }
+
             Autonomy(w, "autonomy", policy.Autonomy.MaxAutoAuthorize, true, policy.Autonomy.AllowExecution, policy.Autonomy.AllowPullRequests);
             w.WriteStartArray("providers");
             foreach (var provider in policy.Providers)
@@ -98,6 +121,11 @@ internal sealed partial class PolicyValidator(DiagnosticBag diagnostics, string?
                 }
 
                 w.WriteEndArray();
+                if (provider.Limits.IsSet)
+                {
+                    SharedLimits(w, "limits", provider.Limits);
+                }
+
                 w.WriteEndObject();
             }
 
@@ -160,7 +188,7 @@ internal sealed partial class PolicyValidator(DiagnosticBag diagnostics, string?
         return (max, raw?.MaxAutoAuthorize is not null, raw?.AllowExecution, raw?.AllowPullRequests);
     }
 
-    private List<PolicyProvider> Providers(List<RawPolicyProvider>? raw)
+    private List<PolicyProvider> Providers(List<RawPolicyProvider>? raw, string currency)
     {
         var result = new List<PolicyProvider>();
         var ids = new HashSet<string>(StringComparer.Ordinal);
@@ -238,7 +266,10 @@ internal sealed partial class PolicyValidator(DiagnosticBag diagnostics, string?
                 models.Add(new PolicyModel(modelId, tiers));
             }
 
-            result.Add(new PolicyProvider(item.Id, kind, billing, credential, models));
+            result.Add(new PolicyProvider(item.Id, kind, billing, credential, models)
+            {
+                Limits = SharedLimits(item.Budget?.Limits, currency, $"{path}.budget.limits"),
+            });
         }
 
         return result;
@@ -302,6 +333,44 @@ internal sealed partial class PolicyValidator(DiagnosticBag diagnostics, string?
         return limits;
     }
 
+    /// <summary>Validates shared day and month totals (provider or organization): non-negative, daily ≤ monthly.</summary>
+    private PeriodLimits SharedLimits(RawPeriodLimits? raw, string currency, string path)
+    {
+        Money? Amount(decimal? value, string key)
+        {
+            if (value is < 0)
+            {
+                diagnostics.Error(DiagnosticCodes.PolicyInvalidBudget, $"{path}.{key}", "Budget limits must not be negative.");
+                return null;
+            }
+
+            return value is { } v ? new Money(v, currency) : null;
+        }
+
+        var limits = new PeriodLimits(Amount(raw?.Daily, "daily"), Amount(raw?.Monthly, "monthly"));
+        if (limits is { Daily: { } d, Monthly: { } m } && d.Amount > m.Amount)
+        {
+            diagnostics.Error(DiagnosticCodes.PolicyInvalidBudget, $"{path}.daily", $"'daily' ({d}) exceeds 'monthly' ({m}).");
+        }
+
+        return limits;
+    }
+
+    /// <summary>Reports day or month limits that exceed the organization-wide total for the same period.</summary>
+    private void WithinOrganization(Money? daily, Money? monthly, PeriodLimits organization, string path)
+    {
+        foreach (var (value, total, key) in new[] { (daily, organization.Daily, "daily"), (monthly, organization.Monthly, "monthly") })
+        {
+            if (value is { } v && total is { } t && v.Amount > t.Amount)
+            {
+                diagnostics.Error(
+                    DiagnosticCodes.PolicyBudgetExceedsOrganization,
+                    $"{path}.{key}",
+                    $"'{key}' ({v}) exceeds the organization-wide total 'organization.budget.limits.{key}' ({t}).");
+            }
+        }
+    }
+
     private List<string> Hosts(List<string>? hosts)
     {
         var result = new List<string>();
@@ -356,6 +425,8 @@ internal sealed partial class PolicyValidator(DiagnosticBag diagnostics, string?
                         diagnostics.Error(DiagnosticCodes.PolicyOverrideWidens, $"{path}.budget.limits.{key}", $"Repository overrides may only narrow: {v} exceeds the organization's {o}.");
                     }
                 }
+
+                WithinOrganization(limits.Daily, limits.Monthly, organization.OrganizationLimits, $"{path}.budget.limits");
             }
 
             PolicyAutonomyOverride? autonomy = null;
@@ -437,6 +508,9 @@ internal sealed partial class PolicyValidator(DiagnosticBag diagnostics, string?
 
         w.WriteEndObject();
     }
+
+    private static void SharedLimits(Utf8JsonWriter w, string name, PeriodLimits limits) =>
+        Limits(w, name, new MoneyLimits(null, null, limits.Daily, limits.Monthly));
 
     [GeneratedRegex("^[A-Za-z0-9._-]{1,100}$", RegexOptions.CultureInvariant)]
     private static partial Regex OrganizationId();

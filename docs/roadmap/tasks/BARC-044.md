@@ -80,11 +80,20 @@ separate ledger table with identical semantics.
   `EffectivePolicy.ToBudgetLimits()` in `Barc.Configuration` bridges from the effective policy (BARC-014), because
   Core may not reference Configuration. The minimum-of-layers rule and "unset everywhere = 0" are therefore
   BARC-014's, tested again here end to end.
-- **Scope kinds: task, run, day, month.** Requirement 1 also listed provider, repository and organization. Schema v1
-  has no provider-level or organization-wide limit keys; central `budget.limits` are per-repository caps. Rather than
-  add kinds nothing can configure, day and month scopes are keyed per repository
-  (`repository:<owner/name>/day:…`), which is the repository scope. Provider and organization scopes are a follow-up
-  that needs new policy keys first.
+- **Scope kinds.** `Task`, `Run`, `Day`, `Month` (the per-repository scopes: day and month keys are
+  `repository:<owner/name>/…`), plus `Provider` and `Organization`. Schema v1 originally had no provider-level or
+  organization-wide limit keys (central `budget.limits` are per-repository caps), so the first iteration planned only
+  the per-repository kinds.
+- **Provider and organization scopes (follow-up, done).** Additive, optional central-policy keys
+  `providers[].budget.limits.{daily,monthly}` and `organization.budget.limits.{daily,monthly}`; no `schema_version`
+  bump, because unset keeps the earlier behavior and the canonical content hash of policies that do not use them is
+  unchanged (written only when set; pinned by a test). `BudgetContext` gained `ProviderId`. The planner adds
+  `provider:<id>/day:…`/`month:…` for the called provider and `organization:<id>/day:…`/`month:…` only for periods
+  central policy sets; `PlannedScope.Period` tells day from month. Shared totals are central-only (no repository or
+  override layer can lower a total other repositories share), carry `Central:` provenance in the effective policy,
+  and are not zero when unset (the per-repository scopes remain the fail-closed ones). `organization.budget` requires
+  `organization.id` (`POL0101`); day/month limits above an organization total are `POL0112`. The reserve fraction
+  applies to every day and month scope. Organization totals aggregate only within one ledger (state store).
 - **Tokens without changing the ledger.** Token scopes use the same ledger engine with the unit `XTK`; units are
   never mixed or converted. `BudgetGate` releases the money reservation if tokens are denied.
 - **Rounding.** The proactive share of day and month limits is rounded down, so the reserve is never undercut.

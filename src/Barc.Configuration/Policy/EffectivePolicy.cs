@@ -44,7 +44,29 @@ public sealed record Effective<T>(T Value, Provenance Source);
 /// <param name="Billing">Billing model (as defined by central policy).</param>
 /// <param name="CredentialEnvironmentVariable">Name of the credential variable (central policy).</param>
 /// <param name="Models">Models the central policy allows for this provider.</param>
-public sealed record EffectiveProvider(string Id, ProviderKind Kind, BillingModel Billing, string? CredentialEnvironmentVariable, IReadOnlyList<PolicyModel> Models);
+/// <param name="Limits">The provider's shared day and month totals (central policy only).</param>
+public sealed record EffectiveProvider(string Id, ProviderKind Kind, BillingModel Billing, string? CredentialEnvironmentVariable, IReadOnlyList<PolicyModel> Models, EffectivePeriodLimits Limits);
+
+/// <summary>
+/// Shared day and month totals (provider or organization). Only central policy sets them, so there is nothing to
+/// combine: a <see langword="null"/> period has no shared limit (and no ledger scope), unlike the per-repository limits,
+/// which are zero when unset.
+/// </summary>
+/// <param name="Daily">Per-UTC-day total, or <see langword="null"/> for none.</param>
+/// <param name="Monthly">Per-UTC-month total, or <see langword="null"/> for none.</param>
+public sealed record EffectivePeriodLimits(Effective<Money>? Daily, Effective<Money>? Monthly)
+{
+    /// <summary>Gets limits with no period set.</summary>
+    public static EffectivePeriodLimits None { get; } = new(null, null);
+
+    /// <summary>Gets a value indicating whether at least one period has a limit.</summary>
+    public bool IsSet => Daily is not null || Monthly is not null;
+}
+
+/// <summary>Organization-wide totals shared by every repository that uses the same ledger.</summary>
+/// <param name="Id">The organization id (part of the ledger scope key).</param>
+/// <param name="Limits">The totals.</param>
+public sealed record EffectiveOrganizationBudget(Effective<string> Id, EffectivePeriodLimits Limits);
 
 /// <summary>Effective model requirements for an activity.</summary>
 /// <param name="Provider">The provider, if one was requested and is usable.</param>
@@ -113,6 +135,12 @@ public sealed record EffectivePolicy
 
     /// <summary>Gets the money limits.</summary>
     public required EffectiveMoneyLimits Limits { get; init; }
+
+    /// <summary>
+    /// Gets the organization-wide totals, or <see langword="null"/> when central policy defines none (then no
+    /// organization scope is planned).
+    /// </summary>
+    public required EffectiveOrganizationBudget? OrganizationBudget { get; init; }
 
     /// <summary>Gets the per-task token limit, or <see langword="null"/> for none.</summary>
     public required Effective<long?> TokensPerTask { get; init; }

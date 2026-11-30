@@ -132,6 +132,9 @@ public static class DiagnosticCodes
     /// <summary>A file reference (e.g. <c>price_table</c>) is invalid.</summary>
     public const string PolicyInvalidPath = "POL0111";
 
+    /// <summary>A provider, repository or override limit exceeds the organization-wide total for the same period.</summary>
+    public const string PolicyBudgetExceedsOrganization = "POL0112";
+
     /// <summary>The repository requested a provider the central policy does not allow; it is not usable.</summary>
     public const string ProviderNarrowed = "POL1001";
 
