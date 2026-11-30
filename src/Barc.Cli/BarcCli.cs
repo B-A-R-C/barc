@@ -59,7 +59,22 @@ internal static class BarcCli
                 return ExitCodes.UsageError;
             }
 
-            return await parseResult.InvokeAsync(new InvocationConfiguration { Output = output, Error = error }, cancellationToken).ConfigureAwait(false);
+            return await parseResult.InvokeAsync(
+                new InvocationConfiguration { Output = output, Error = error, EnableDefaultExceptionHandler = false },
+                cancellationToken).ConfigureAwait(false);
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            error.WriteLine("Cancelled.");
+            return ExitCodes.InternalError;
+        }
+#pragma warning disable CA1031 // Top-level boundary: every unexpected failure must map to the documented exit code.
+        catch (Exception ex)
+#pragma warning restore CA1031
+        {
+            error.WriteLine($"internal error: {ex.GetType().Name}: {ex.Message}");
+            error.WriteLine("This is a bug in BARC. Please report it with the output of 'barc version' and '--verbosity Debug'.");
+            return ExitCodes.InternalError;
         }
         finally
         {

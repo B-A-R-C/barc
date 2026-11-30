@@ -33,7 +33,17 @@ public sealed class CliTests : IDisposable
         Assert.Equal(0, exit);
         using var document = JsonDocument.Parse(output);
         Assert.StartsWith("0.1.0", document.RootElement.GetProperty("version").GetString(), StringComparison.Ordinal);
+        Assert.Equal(1, document.RootElement.GetProperty("schema_version").GetInt32());
         Assert.Equal(1, document.RootElement.GetProperty("supported_schema_versions")[0].GetInt32());
+        Assert.DoesNotContain("\\u002B", output, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Missing_command_is_a_usage_error()
+    {
+        var (exit, _, error) = await RunAsync();
+        Assert.Equal(2, exit);
+        Assert.Contains("barc --help", error, StringComparison.Ordinal);
     }
 
     [Fact]

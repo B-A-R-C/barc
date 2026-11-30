@@ -21,7 +21,7 @@ internal static class VersionCommand
             var info = Describe();
             if (parseResult.GetValue(Json))
             {
-                context.Output.WriteLine(JsonSerializer.Serialize(info, CliJsonContext.Default.VersionInfo));
+                context.Output.WriteLine(JsonSerializer.Serialize(info, CliJsonContext.Output.VersionInfo));
             }
             else
             {
@@ -40,6 +40,7 @@ internal static class VersionCommand
         var assembly = typeof(VersionCommand).Assembly;
         var informational = assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion ?? "0.0.0";
         return new VersionInfo(
+            1,
             informational,
             RuntimeInformation.FrameworkDescription,
             $"{RuntimeInformation.OSDescription.Trim()} {RuntimeInformation.ProcessArchitecture}".ToLowerInvariant(),
@@ -48,8 +49,9 @@ internal static class VersionCommand
 }
 
 /// <summary>Machine-readable output of <c>barc version --json</c>.</summary>
+/// <param name="SchemaVersion">Version of this output format.</param>
 /// <param name="Version">Semantic version, including build metadata (source revision) when available.</param>
 /// <param name="Runtime">The .NET runtime description.</param>
 /// <param name="Platform">Operating system and architecture.</param>
 /// <param name="SupportedSchemaVersions">Configuration schema versions this build accepts.</param>
-internal sealed record VersionInfo(string Version, string Runtime, string Platform, IReadOnlyList<int> SupportedSchemaVersions);
+internal sealed record VersionInfo(int SchemaVersion, string Version, string Runtime, string Platform, IReadOnlyList<int> SupportedSchemaVersions);

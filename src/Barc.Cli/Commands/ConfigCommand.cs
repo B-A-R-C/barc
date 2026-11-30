@@ -58,7 +58,7 @@ internal static partial class ConfigCommand
                     d.Path,
                     d.Location?.Line,
                     d.Location?.Column))]);
-            context.Output.WriteLine(JsonSerializer.Serialize(report, CliJsonContext.Default.ValidationReport));
+            context.Output.WriteLine(JsonSerializer.Serialize(report, CliJsonContext.Output.ValidationReport));
             return exitCode;
         }
 

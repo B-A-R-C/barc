@@ -8,6 +8,7 @@
     <Project Path="tests/Barc.Core.Tests/Barc.Core.Tests.csproj" />
     <Project Path="tests/Barc.Configuration.Tests/Barc.Configuration.Tests.csproj" />
     <Project Path="tests/Barc.Cli.Tests/Barc.Cli.Tests.csproj" />
+    <Project Path="tests/Barc.Repository.Tests/Barc.Repository.Tests.csproj" />
   </Folder>
   <Folder Name="/solution-items/">
     <File Path="Directory.Build.props" />
