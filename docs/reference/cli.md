@@ -107,7 +107,7 @@ Text output: each diagnostic on standard error as
 standard output:
 
 ```text
-/repo/custom.yaml:3:13: error CFG0107 [paths.allowed[0]]: '.github/**' targets a protected path. BARC never modifies .barc/**, .github/**, .git/**, .gitmodules, .gitattributes.
+/repo/custom.yaml:3:13: error CFG0107 [paths.allowed[0]]: '.github/**' targets a protected path. BARC never modifies .barc/**, .github/**, **/.git/**, .gitmodules, **/.gitattributes.
 Configuration is invalid: /repo/custom.yaml
 ```
 

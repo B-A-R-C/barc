@@ -327,7 +327,7 @@
       "title": "Glob path matcher with specified, tested semantics",
       "milestone": "M1",
       "priority": "critical",
-      "status": "planned",
+      "status": "done",
       "dependencies": [
         "BARC-004"
       ],

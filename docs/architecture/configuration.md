@@ -32,8 +32,13 @@ such as `review.required_approvals` take the maximum), money limits unset in eve
 intersection, deny-lists the union, boolean permissions the logical AND, risk thresholds the more conservative value.
 Each effective value records its provenance so `barc config explain` can show why a value applies.
 
-Already enforced in 0.1 without central policy: repository configuration cannot list a protected path as
-writable (`CFG0107`) and cannot permit automatic authorization above `medium` (`CFG0113`).
+Already enforced without central policy: repository configuration cannot list a protected path as writable
+(`CFG0107`) and cannot permit automatic authorization above `medium` (`CFG0113`).
+
+**Write permission precedence** (implemented as `Barc.Core.Paths.WritablePathPolicy`, [BARC-011](../roadmap/tasks/BARC-011.md)):
+protected paths > `forbidden` > `allowed`. A protected path is never writable; a forbidden path is never writable
+even if an allowed pattern matches; anything else is writable only if an allowed pattern matches. All path
+decisions use one matcher with one specification ([path patterns](../operations/configuration-reference.md#path-patterns)).
 
 ## 2. Why repository configuration is untrusted
 

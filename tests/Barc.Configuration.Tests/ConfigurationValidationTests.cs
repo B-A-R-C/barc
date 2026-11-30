@@ -136,6 +136,12 @@ public sealed class ConfigurationValidationTests
     [InlineData("./src")]
     [InlineData("src\\\\file.cs")]
     [InlineData("")]
+    [InlineData("[a]")]
+    [InlineData("{a,b}")]
+    [InlineData("a**b")]
+    [InlineData("dir/")]
+    [InlineData("\\\\*")]
+    [InlineData("caf\u00e9/**")]
     public void Unsafe_path_patterns_are_rejected(string pattern) =>
         SingleError(Load($"schema_version: 1\npaths:\n  allowed: [\"{pattern}\"]\n"), DiagnosticCodes.InvalidPathPattern);
 
@@ -143,12 +149,43 @@ public sealed class ConfigurationValidationTests
     [InlineData(".barc/**")]
     [InlineData(".github/workflows/ci.yml")]
     [InlineData(".git/config")]
+    [InlineData("vendor/.git/**")]
+    [InlineData("**/.gitattributes")]
     public void Protected_paths_cannot_be_made_writable(string pattern)
     {
         var error = SingleError(Load($"schema_version: 1\npaths:\n  allowed: [\"src/**\", \"{pattern}\"]\n"), DiagnosticCodes.ProtectedPath);
         Assert.Equal("paths.allowed[1]", error.Path);
         Assert.Equal(new SourceLocation(3, 23), error.Location);
     }
+
+    [Fact]
+    public void Protected_path_diagnostics_point_at_the_original_entry_after_invalid_ones()
+    {
+        var result = Load("schema_version: 1\npaths:\n  allowed: [\"[a]\", \".github/**\"]\n");
+        var error = Assert.Single(result.Diagnostics, d => d.Code == DiagnosticCodes.ProtectedPath);
+        Assert.Equal("paths.allowed[1]", error.Path);
+        Assert.Equal(new SourceLocation(3, 20), error.Location);
+    }
+
+    [Theory]
+    [InlineData("**")]
+    [InlineData("src/**")]
+    [InlineData("*/.github/**")]
+    public void Broad_patterns_are_allowed_because_protected_paths_are_subtracted(string pattern) =>
+        AssertValid(Load($"schema_version: 1\npaths:\n  allowed: [\"{pattern}\"]\n"));
+
+    [Theory]
+    [InlineData("tools/*")]
+    [InlineData("with space")]
+    public void Working_directories_are_literal_repository_paths(string directory) =>
+        AssertValid(Load($"schema_version: 1\ncommands:\n  build: {{ run: [make], working_directory: \"{directory}\" }}\n"));
+
+    [Theory]
+    [InlineData("../outside")]
+    [InlineData("/abs")]
+    [InlineData("a/")]
+    public void Working_directories_must_stay_inside_the_repository(string directory) =>
+        SingleError(Load($"schema_version: 1\ncommands:\n  build: {{ run: [make], working_directory: \"{directory}\" }}\n"), DiagnosticCodes.InvalidPathPattern);
 
     [Fact]
     public void Automatic_authorization_cannot_exceed_the_policy_ceiling() =>

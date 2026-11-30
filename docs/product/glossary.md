@@ -24,7 +24,7 @@
 | **Ledger** | Append-only record of budget reservations, commits and releases. |
 | **Metered gateway** | The only path to providers; reserves budget before and reconciles after every call. |
 | **Plan** | Bounded description of how a task will be implemented and validated. |
-| **Protected path** | Path BARC never modifies: `.barc/**`, `.github/**`, `.git/**`, `.gitmodules`, `.gitattributes`. |
+| **Protected path** | Path BARC never modifies: `.barc/**`, `.github/**`, `**/.git/**`, `.gitmodules`, `**/.gitattributes`. |
 | **Provider kind** | Integration style: direct API, agent SDK, coding CLI, hosted agent. |
 | **Reservation** | Budget held for the worst-case cost of an operation before it starts. |
 | **Run** | One invocation of the BARC pipeline for a repository snapshot and trigger. |

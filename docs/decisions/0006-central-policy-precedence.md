@@ -1,6 +1,6 @@
 # ADR-0006: Central policy precedence: repository configuration can only narrow
 
-- Status: Accepted
+- Status: Accepted; protected-path list amended by [ADR-0017](0017-protect-git-control-files-at-any-depth.md)
 - Date: 2026-11-30
 
 ## Context

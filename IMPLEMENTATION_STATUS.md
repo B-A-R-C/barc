@@ -1,7 +1,7 @@
 # Implementation status
 
 > **Status:** Authoritative record of what exists. Last updated: 2026-11-30 · Version `0.1.0-alpha.0` ·
-> Milestone M0 (Project Foundation) in progress. Nothing is marked complete unless its acceptance criteria were
+> Milestone M0 (Project Foundation) nearly complete; M1 started. Nothing is marked complete unless its acceptance criteria were
 > verified.
 
 ## 1. Completed bootstrap work
@@ -15,6 +15,7 @@
 | [BARC-005](docs/roadmap/tasks/BARC-005.md) | `barc --help`, `barc version [--json]`, `barc config validate [--path] [--json]`, exit-code contract | 9 in-process CLI tests |
 | [BARC-006](docs/roadmap/tasks/BARC-006.md) | CI workflow: Linux, Windows, macOS; SHA-pinned actions; locked restore; format check | First GitHub run green on all three OS, 205/205 tests each |
 | [BARC-007](docs/roadmap/tasks/BARC-007.md) | Architecture docs, 16 ADRs, threat model, roadmap M0–M12, 114 task files, `tasks.json` | Repository tests |
+| [BARC-011](docs/roadmap/tasks/BARC-011.md) | `Barc.Core.Paths`: path pattern matcher (syntax v1), `RepositoryPath`, `WritablePathPolicy` (protected > forbidden > allowed), protected git files at any depth (ADR-0017) | 64-row conformance corpus, property and performance tests; `CFG0106` for unsupported syntax |
 | [BARC-008](docs/roadmap/tasks/BARC-008.md) | Consistency tests: task front matter, sections, dependency graph, index, roadmap rows, links, status lines | 10 repository tests |
 
 **Build and test results (Linux x64, .NET SDK 11.0.100, 2026-11-30):** `dotnet build Barc.slnx -c Release` —
@@ -25,6 +26,8 @@ Configuration 105, CLI 9, Repository 10); `dotnet format --verify-no-changes` cl
 ## 2. What BARC can do today
 
 - Validate `.barc/config.yaml` (schema v1) with stable diagnostics, line/column locations and JSON output.
+- Match repository paths against patterns and decide write permission (library API in `Barc.Core.Paths`; used by
+  configuration validation today, by policy and change-set enforcement once BARC-014 and BARC-075 land).
 - Nothing else. BARC 0.1 does not analyze repositories, call AI providers, spend money, execute commands, modify
   files, or talk to GitHub. Configuration keys for those capabilities are validated and, where enabled, produce a
   `CFG0200` "not implemented" warning.
@@ -48,11 +51,11 @@ Configuration 105, CLI 9, Repository 10); `dotnet format --verify-no-changes` cl
 
 ## 4. Outstanding tasks
 
-- **Total:** 114 tasks — 8 `done`, 106 `planned`. Machine-readable: [docs/roadmap/tasks.json](docs/roadmap/tasks.json).
+- **Total:** 114 tasks — 9 `done`, 105 `planned`. Machine-readable: [docs/roadmap/tasks.json](docs/roadmap/tasks.json).
 - **M0 remaining:** [BARC-009](docs/roadmap/tasks/BARC-009.md) (repository
   protections — needs a maintainer with admin rights), [BARC-010](docs/roadmap/tasks/BARC-010.md) (code of conduct —
   needs an enforcement contact).
-- **Critical path to MVP:** BARC-011 → 020 → 022 → 043 → 044 → 065 → 066 → 067 → 080 → 087 → 088
+- **Critical path to MVP:** ~~BARC-011~~ → 020 → 022 → 043 → 044 → 065 → 066 → 067 → 080 → 087 → 088
   (see [roadmap](docs/roadmap/roadmap.md#critical-path)).
 
 ## 5. Known limitations of the bootstrap
@@ -60,7 +63,9 @@ Configuration 105, CLI 9, Repository 10); `dotnet format --verify-no-changes` cl
 1. Schema binding errors (`CFG0007`: unknown key, wrong type) stop at the first error; semantic errors are all reported.
 2. Diagnostics about *absent* keys (e.g. `paths.allowed` required when execution is enabled) carry a path but no
    line/column.
-3. Path patterns are checked for safety but not yet matched against files (matching semantics: BARC-011).
+3. Path patterns are matched (BARC-011) but not yet applied to real files: analysis scope and change-set
+   enforcement arrive with BARC-031 and BARC-075. Patterns are ASCII-only (Unicode normalization is unavailable
+   under invariant globalization; see BARC-011 implementation notes).
 4. `capabilities.discovery` defaults to `true` but has no effect yet (no `CFG0200` warning to avoid noise on every file).
 5. Explicit `repository.include: []` is treated like the default `["**"]`.
 6. Logging goes to the process console's standard error; in-process callers cannot redirect it (CLI tests capture
@@ -85,8 +90,8 @@ Configuration 105, CLI 9, Repository 10); `dotnet format --verify-no-changes` cl
 ## 7. Recommended next steps
 
 1. Complete BARC-009: protect `main` and require the three CI jobs (CI is green on all of them).
-2. Maintainers review ADRs 0001–0016 and decide D1 and D2.
-3. Start **[BARC-011](docs/roadmap/tasks/BARC-011.md) — glob path matcher**: it is first on the critical path, small
-   enough for one session, security-relevant, and unblocks policy (BARC-014), fingerprints (BARC-020) and the
-   workspace (BARC-031).
-4. In parallel (off the critical path): BARC-013 (central policy), BARC-021 (task aggregate), BARC-041 (usage/cost model).
+2. Maintainers review ADRs 0001–0017 and decide D1 and D2.
+3. Next on the critical path: **[BARC-020](docs/roadmap/tasks/BARC-020.md) — finding fingerprint algorithm v1**
+   (now unblocked). **[BARC-013](docs/roadmap/tasks/BARC-013.md) — central policy file** is the other high-value
+   M1 task and, with BARC-011 done, unblocks the effective-policy merge (BARC-014).
+4. In parallel (off the critical path): BARC-021 (task aggregate), BARC-041 (usage/cost model).

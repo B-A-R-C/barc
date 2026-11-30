@@ -34,8 +34,9 @@ only changes that satisfy every rule can proceed to validation and publishing.
 2. Canonical `ChangeSet`: list of entries `{path, kind: added|modified|deleted|mode-changed, old_mode, new_mode,
    old_blob, new_blob, size_bytes, is_binary}` plus a SHA-256 integrity hash over the canonical serialization.
 3. `ChangeSetPolicy.Evaluate(ChangeSet, EffectivePolicy, Plan)` produces violations with stable codes:
-   - `protected_path` — any entry under built-in protected paths (`.barc/**`, `.github/**`, `.git/**`,
-     `.gitmodules`, `.gitattributes`);
+   - `protected_path` — any entry matched by `Barc.Core.Paths.ProtectedPaths` (`.barc/**`, `.github/**`,
+     `**/.git/**`, `.gitmodules`, `**/.gitattributes`), evaluated with `WritablePathPolicy` from [BARC-011](BARC-011.md);
+   - `invalid_path` — a changed path that `RepositoryPath.TryCreate` rejects (fail closed: never writable);
    - `not_writable` — path not matched by `paths.allowed` or matched by `paths.forbidden` ([BARC-011](BARC-011.md));
    - `outside_plan_scope` — path not in the plan's declared files/globs;
    - `symlink` — any added or modified symlink (v1 rejects all), and any path whose parent is a symlink;

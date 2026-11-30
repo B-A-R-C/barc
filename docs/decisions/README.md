@@ -23,6 +23,7 @@ under *Unresolved decisions*.
 | [0014](0014-persistence-strategy.md) | Persistence: embedded SQLite state store, reconcilable from the platform | Proposed |
 | [0015](0015-independent-review-integration.md) | Review integration as an independent port; producers never approve their own work | Accepted |
 | [0016](0016-test-framework.md) | xUnit v3 on Microsoft.Testing.Platform | Accepted |
+| [0017](0017-protect-git-control-files-at-any-depth.md) | Protect git control files at any depth (amends 0006) | Accepted |
 
 ## Template
 

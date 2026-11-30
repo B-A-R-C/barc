@@ -11,6 +11,9 @@ Bootstrap of the project foundation (milestone M0). Version `0.1.0-alpha.0`; no 
 
 ### Added
 
+- `Barc.Core.Paths` (BARC-011): path pattern syntax v1 (`*`, `?`, whole-segment `**`, root-anchored, case-sensitive,
+  printable ASCII) with a linear-time matcher and no regular expressions; `RepositoryPath`; `PathScope`;
+  `WritablePathPolicy` with precedence protected > forbidden > allowed; a 64-row normative conformance corpus.
 - .NET 11 solution `Barc.slnx` with `Barc.Core`, `Barc.Configuration` and `Barc.Cli`, shared build settings
   (nullable, warnings as errors, latest-recommended analyzers, code style enforced at build), central package
   management, committed lock files and nuget.org package source mapping.
@@ -30,3 +33,17 @@ Bootstrap of the project foundation (milestone M0). Version `0.1.0-alpha.0`; no 
 - Unhandled exceptions map to exit code `70`; JSON output uses minimal escaping and carries `schema_version`.
 - CI workflow for Linux, Windows and macOS with SHA-pinned actions and locked restore; Dependabot configuration.
 - Architecture documentation, 16 ADRs, threat model, roadmap with milestones M0–M12 and 114 task definitions.
+
+### Changed
+
+- Configuration validation now compiles path patterns: character classes, braces, backslashes, `**` inside a
+  segment, trailing `/` and non-ASCII characters are rejected with `CFG0106`. `working_directory` is validated as
+  a literal repository path. The JSON Schema mirrors these rules.
+
+### Fixed
+
+- `CFG0107` diagnostics pointed at the wrong list index when earlier `paths.allowed` entries were invalid.
+
+### Security
+
+- Protected paths now include git control files at any depth: `**/.git/**` and `**/.gitattributes` (ADR-0017).

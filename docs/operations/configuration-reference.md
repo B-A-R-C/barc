@@ -184,29 +184,64 @@ Write policy for the planned execution capability.
 
 ### Protected paths
 
-BARC never modifies these, regardless of configuration:
+BARC never modifies these, regardless of configuration or policy (built-in invariant,
+[ADR-0006](../decisions/0006-central-policy-precedence.md), [ADR-0017](../decisions/0017-protect-git-control-files-at-any-depth.md)):
 
 ```text
-.barc/**   .github/**   .git/**   .gitmodules   .gitattributes
+.barc/**   .github/**   **/.git/**   .gitmodules   **/.gitattributes
 ```
 
-A pattern in `paths.allowed` whose **first segment** is `.barc`, `.github`, `.git`, `.gitmodules` or
-`.gitattributes` is rejected with `CFG0107`. Broad patterns such as `**` are accepted; protected paths are
-subtracted when policy is evaluated (planned, [BARC-014](../roadmap/tasks/BARC-014.md)).
+Write permission is decided with this precedence (implemented in `Barc.Core.Paths.WritablePathPolicy`; it will be
+enforced on change sets by [BARC-075](../roadmap/tasks/BARC-075.md)):
+
+1. a **protected** path is never writable;
+2. otherwise a path matching any **`forbidden`** pattern is not writable;
+3. otherwise a path is writable only if it matches an **`allowed`** pattern.
+
+A pattern in `paths.allowed` that explicitly names a protected location is rejected with `CFG0107`, so that
+configuration does not suggest a permission BARC will never grant. BARC judges this by the pattern's shortest
+concrete match (`.github/*` → `.github/x`; `vendor/.git/**` → `vendor/.git`). Broad patterns such as `**`,
+`src/**` or `*/.github/**` are accepted; protected paths are subtracted anyway.
 
 ### Path patterns
 
-Syntactic rules (implemented, `CFG0106`):
+> **Status:** Implemented in 0.2 ([BARC-011](../roadmap/tasks/BARC-011.md)); syntax version 1. The normative
+> examples are the conformance corpus [`glob-conformance.txt`](../../tests/Barc.Core.Tests/Paths/glob-conformance.txt),
+> which the test suite runs on Linux, Windows and macOS.
 
-- not empty or whitespace, at most 512 characters;
-- forward slashes only (no `\`);
-- relative to the repository root: no leading `/`, no drive letter (`C:`);
-- no `.` or `..` segments;
-- no control characters.
+Patterns are matched against repository-relative paths, segment by segment:
 
-Matching semantics (`*`, `**`, `?`, character classes, case sensitivity) are **not implemented yet**; they are
-specified by [BARC-011](../roadmap/tasks/BARC-011.md). Until then, use the conventional forms `dir/**`,
-`**/*.ext` and exact file paths.
+| Syntax | Meaning | Example | Matches | Does not match |
+|---|---|---|---|---|
+| literal | Exact, **case-sensitive** text of one segment | `src/app.cs` | `src/app.cs` | `Src/app.cs`, `src/app.cs.bak` |
+| `*` | Zero or more characters within one segment | `src/*.cs` | `src/app.cs`, `src/.cs` | `src/lib/app.cs` |
+| `?` | Exactly one character (Unicode scalar) within a segment | `file?.txt` | `file1.txt` | `file.txt`, `file12.txt` |
+| `**` | A whole segment matching zero or more segments | `src/**` | `src`, `src/a/b.cs` | `srcx/a`, `lib/src/a` |
+| no `/` | Matches **only at the repository root** (no implicit `**/`) | `*.lock` | `a.lock` | `src/a.lock` |
+
+- Write `**/*.lock` to match at any depth and `dir/**` for a directory and everything below it.
+- Dotfiles are not special: `*` matches `.env`, and `**` descends into `.config/`.
+- Matching is ordinal and case-sensitive on every platform, because git paths are case-sensitive and policy must
+  not depend on the machine evaluating it.
+- Paths are compared exactly as git stores them, without Unicode normalization. To keep this unambiguous,
+  patterns are restricted to **printable ASCII** (use `?` or `*` for other characters), and paths containing the
+  only characters whose canonical form is ASCII (U+212A, U+037E, U+1FEF) are rejected.
+
+Syntax errors (`CFG0106`, with a message naming the problem):
+
+| Rejected | Reason |
+|---|---|
+| empty, longer than 512 characters | — |
+| `[abc]`, `[!x]`, `{a,b}` | Character classes and braces are not supported in v1 (list separate patterns) |
+| `a**b`, `src/**.cs` | `**` must be a whole segment |
+| `dir/` | Trailing `/`; write `dir/**` |
+| `\*`, `src\app` | Backslashes (escapes or Windows separators) |
+| `/etc/**`, `C:/x` | Must be relative to the repository root |
+| `a//b`, `./src`, `src/../x` | Empty, `.` or `..` segments |
+| `café/**`, tabs, control or bidirectional-override characters | Only printable ASCII |
+
+Matching runs in time linear in the path length (no regular expressions, no backtracking), so a pattern cannot
+be used to slow BARC down.
 
 ## `commands`
 
@@ -218,7 +253,7 @@ A mapping from command name to definition. Commands run only inside the planned 
 | *(name)* | identifier | — | `CFG0110`. |
 | `run` | list of strings | **required** | Executable followed by arguments. Must be non-empty, without empty items (`CFG0108`); arguments must not contain NUL, CR or LF (`CFG0108`). A plain string (shell form) is a type mismatch (`CFG0007`): shell strings are not supported. |
 | `timeout` | duration | `15m` | ≤ `6h` (`CFG0103`). |
-| `working_directory` | path | repository root | Same rules as path patterns, and no `*` (`CFG0106`). |
+| `working_directory` | path | repository root | A literal repository-relative path (no pattern syntax): forward slashes, no leading or trailing `/`, no `.`/`..` segments, no control characters (`CFG0106`). |
 | `network` | boolean | `false` | Requests network access; subject to central policy (planned). |
 
 ## `validation`
@@ -291,7 +326,7 @@ from the file does not remove it from git history.
 | `CFG0103` | error | Number out of range. |
 | `CFG0104` | error | Inconsistent limits (budget nesting, tokens, timeouts). |
 | `CFG0105` | error | Invalid currency code. |
-| `CFG0106` | error | Malformed, absolute or escaping path pattern or working directory. |
+| `CFG0106` | error | Invalid path pattern (see [Path patterns](#path-patterns)) or invalid working directory. |
 | `CFG0107` | error | Protected path listed as writable. |
 | `CFG0108` | error | Invalid command definition. |
 | `CFG0109` | error | Reference to an undefined command or to an undefined/disabled provider. |

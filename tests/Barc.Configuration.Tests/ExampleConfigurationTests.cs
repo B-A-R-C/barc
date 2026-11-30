@@ -40,6 +40,9 @@ public sealed class ExampleConfigurationTests
         "schema_version: 1\ncommands:\n  Build: { run: [make] }\n",
         "schema_version: 1\npull_requests: { max_open: 0 }\n",
         "schema_version: 1\nbudget: { currency: usd }\n",
+        "schema_version: 1\npaths: { allowed: [\"src/[ab]/**\"] }\n",
+        "schema_version: 1\npaths: { forbidden: [\"{a,b}/**\"] }\n",
+        "schema_version: 1\nrepository: { exclude: [\"dir/\"] }\n",
     ];
 
     [Fact]
