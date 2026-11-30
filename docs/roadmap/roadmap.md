@@ -180,7 +180,7 @@ Tasks on these chains should be staffed first; slippage on them delays the corre
 | [BARC-023](tasks/BARC-023.md) | Append-only, hash-chained audit log | high | planned | [BARC-022](tasks/BARC-022.md) | medium | medium |
 | [BARC-024](tasks/BARC-024.md) | Run identity, idempotency keys and duplicate-run detection | high | planned | [BARC-022](tasks/BARC-022.md) | medium | medium |
 | [BARC-025](tasks/BARC-025.md) | Step journal for resumable workflows | high | planned | [BARC-022](tasks/BARC-022.md), [BARC-024](tasks/BARC-024.md) | medium | medium |
-| [BARC-026](tasks/BARC-026.md) | Repository snapshot identity and staleness detection | high | planned | [BARC-011](tasks/BARC-011.md), [BARC-021](tasks/BARC-021.md) | small | low |
+| [BARC-026](tasks/BARC-026.md) | Repository snapshot identity and staleness detection | high | done | [BARC-011](tasks/BARC-011.md), [BARC-021](tasks/BARC-021.md) | small | low |
 | [BARC-027](tasks/BARC-027.md) | Run report model, JSON schema and Markdown rendering | high | planned | [BARC-021](tasks/BARC-021.md) | medium | low |
 | [BARC-028](tasks/BARC-028.md) | Telemetry conventions: activities, metrics, log event ids and redaction | medium | planned | [BARC-005](tasks/BARC-005.md) | medium | low |
 | [BARC-029](tasks/BARC-029.md) | barc state: read-only inspection commands | medium | planned | [BARC-022](tasks/BARC-022.md), [BARC-018](tasks/BARC-018.md) | small | low |

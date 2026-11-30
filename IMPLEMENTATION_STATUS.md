@@ -25,6 +25,7 @@
 | [BARC-014](docs/roadmap/tasks/BARC-014.md) | Effective policy = built-in ∩ central ∩ repository with per-value provenance, narrowing warnings (`POL1xxx`), currency-mismatch error, per-repository overrides matched on a controller-supplied identity; JSON rendering | Table tests per dimension; 1,000-combination property test; golden snapshot of the examples |
 | [BARC-044](docs/roadmap/tasks/BARC-044.md) | Budget scopes: `BudgetPlanner` (task, run, per-repository UTC day and month; token scopes), reserve fraction for proactive work, `BudgetGate` reserving money and tokens atomically from the caller's view; `EffectivePolicy.ToBudgetLimits()` | UTC boundary, leap-day and offset tests; layer-intersection table; fail-closed and reserve-fraction tests against the ledger |
 | [BARC-042](docs/roadmap/tasks/BARC-042.md) | Operator price table: schema v1, loader (`PRC0xxx`, 1 MiB, rejected inside the repository), half-open UTC intervals without overlap, lookup with explicit unknown reasons, `CostEstimator` rounding up and refusing unpriced or unknown usage; fictitious example | Lookup boundary, overlap, timestamp, estimation (1 token, 1M, huge, sub-micro, reasoning split) tests; example ↔ schema; no-literal test |
+| [BARC-026](docs/roadmap/tasks/BARC-026.md) | Repository snapshots: `CommitId` (40/64 hex), `RepositorySnapshot` with `snap1:` id over repository, branch, commit, configuration and policy hashes; `ConfigurationHash` over `.barc/config.yaml` and `.barc/tasks/**`; `StalenessEvaluator` (`Fresh` / `StaleButCompatible` / `Stale`, fail closed); the task aggregate accepts only `snap1:` ids | Golden snapshot-id and configuration-hash vectors from an independent Python computation; table-driven evaluator tests; invalid commit, branch and hash tests |
 | [BARC-008](docs/roadmap/tasks/BARC-008.md) | Consistency tests: task front matter, sections, dependency graph, index, roadmap rows, links, status lines | 10 repository tests |
 
 **Build and test results (Linux x64, .NET SDK 11.0.100, 2026-11-30):** `dotnet build Barc.slnx -c Release` —
@@ -48,7 +49,9 @@ Configuration 105, CLI 9, Repository 10); `dotnet format --verify-no-changes` cl
 - Persist findings, tasks (as replayable event rows) and key/values in SQLite with transactions and optimistic
   concurrency (library API; no CLI command uses state until BARC-029).
 - Model engineering tasks with enforced lifecycle, plan, authorization, attempt and risk rules, replayable from
-  their events (library API in `Barc.Core.Tasks`; persisted once BARC-022 lands).
+  their events (library API in `Barc.Core.Tasks`; persisted by the state store).
+- Identify repository snapshots and decide whether work bound to one is still valid after the branch moved
+  (library API in `Barc.Core.Repositories`; called before execution once the workspace, BARC-031, lands).
 - Compute stable finding fingerprints (library API in `Barc.Core.Findings`; consumed by finding intake once BARC-060 lands).
 - Match repository paths against patterns and decide write permission (library API in `Barc.Core.Paths`; used by
   configuration validation today, by policy and change-set enforcement once BARC-014 and BARC-075 land).
@@ -75,7 +78,7 @@ Configuration 105, CLI 9, Repository 10); `dotnet format --verify-no-changes` cl
 
 ## 4. Outstanding tasks
 
-- **Total:** 114 tasks — 18 `done`, 96 `planned`. Machine-readable: [docs/roadmap/tasks.json](docs/roadmap/tasks.json).
+- **Total:** 114 tasks — 19 `done`, 95 `planned`. Machine-readable: [docs/roadmap/tasks.json](docs/roadmap/tasks.json).
 - **M0 remaining:** [BARC-009](docs/roadmap/tasks/BARC-009.md) (repository
   protections — needs a maintainer with admin rights), [BARC-010](docs/roadmap/tasks/BARC-010.md) (code of conduct —
   needs an enforcement contact).
@@ -119,7 +122,7 @@ Configuration 105, CLI 9, Repository 10); `dotnet format --verify-no-changes` cl
 2. Maintainers review ADRs 0001–0017 and decide D1 and D2.
 3. Next on the critical path: [BARC-065](docs/roadmap/tasks/BARC-065.md) (prioritization under budget) still waits
    on finding evaluation and risk classification, which need finding intake. The unblocked path there is
-   **[BARC-026](docs/roadmap/tasks/BARC-026.md) — snapshot identity** → [BARC-031](docs/roadmap/tasks/BARC-031.md)
-   (read-only workspace) → [BARC-060](docs/roadmap/tasks/BARC-060.md) (finding intake). Decision D1 (where the
+   ~~BARC-026~~ (snapshot identity, done) → **[BARC-031](docs/roadmap/tasks/BARC-031.md) — read-only
+   workspace**, now unblocked → [BARC-060](docs/roadmap/tasks/BARC-060.md) (finding intake). Decision D1 (where the
    store lives in CI) is still needed before BARC-087.
 4. In parallel (off the critical path): BARC-023 (audit log), BARC-024 (run identity) and BARC-049 (provider abstraction, which BARC-056 needs together with the ledger and price table).

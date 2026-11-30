@@ -546,7 +546,7 @@
       "title": "Repository snapshot identity and staleness detection",
       "milestone": "M2",
       "priority": "high",
-      "status": "planned",
+      "status": "done",
       "dependencies": [
         "BARC-011",
         "BARC-021"

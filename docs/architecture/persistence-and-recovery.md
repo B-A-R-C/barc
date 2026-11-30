@@ -79,8 +79,15 @@ or edits are detectable even by someone who bypasses the triggers.
 
 Runs are sequences of journaled steps ([BARC-025](../roadmap/tasks/BARC-025.md)). Each step records
 `started → succeeded | failed` with inputs and outputs (by hash). On restart the orchestrator replays from the last
-succeeded step, re-validating preconditions (commit unchanged, authorization still valid, budget reservation still
-held). Steps with external side effects check for the effect before redoing it.
+succeeded step, re-validating preconditions (authorization still valid, budget reservation still held, and the
+bound repository snapshot not `Stale`). Steps with external side effects check for the effect before redoing it.
+
+The snapshot check is implemented as a pure function ([BARC-026](../roadmap/tasks/BARC-026.md),
+`StalenessEvaluator` in `Barc.Core.Repositories`; rules in [task-lifecycle.md](task-lifecycle.md#snapshots-and-staleness)).
+Persisted authorizations and attempts store the `snap1:` snapshot id in their event payloads, and replay rejects any
+other format, so a resumed run can always tell which repository state, configuration and policy an authorization was
+granted for. Storing the snapshot records themselves (to show *what* changed) is part of run records
+([BARC-024](../roadmap/tasks/BARC-024.md)).
 
 ## 5. Error handling
 

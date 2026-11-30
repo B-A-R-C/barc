@@ -27,13 +27,13 @@ internal static class TestData
         var task = NewTask("Fix \"quoted\" title — naïve café ☕");
         task.TransitionTo(TaskState.Evaluated, SystemActor, "scored", Now);
         task.Plan(new TaskPlanContent("summary", [PathPattern.Compile("src/**"), PathPattern.Compile("*.md")], "dotnet test", ["tests pass", "no new warnings"], new Money(1.2345m, "EUR")), Agent, "initial", Now.AddMinutes(1));
-        task.Authorize(1, "snap-1", Policy, "low risk", Now.AddMinutes(2), policyRuleId: "auto-low", budgetReservationId: "res-1");
-        task.StartAttempt("snap-1", SystemActor, "attempt 1", Now.AddMinutes(3));
+        task.Authorize(1, "snap1:1111111111111111111111111111111111111111111111111111111111111111", Policy, "low risk", Now.AddMinutes(2), policyRuleId: "auto-low", budgetReservationId: "res-1");
+        task.StartAttempt("snap1:1111111111111111111111111111111111111111111111111111111111111111", SystemActor, "attempt 1", Now.AddMinutes(3));
         task.TransitionTo(TaskState.Failed, SystemActor, "build failed", Now.AddMinutes(4));
         task.Plan(new TaskPlanContent("revised", [PathPattern.Compile("src/Parsing/**")], "dotnet test", ["tests pass"], null), Agent, "fix build", Now.AddMinutes(5));
         task.ChangeRisk(RiskLevel.Medium, Agent, "wider scope", Now.AddMinutes(6));
-        task.Authorize(2, "snap-2", Maintainer, "approved", Now.AddMinutes(7));
-        task.StartAttempt("snap-2", SystemActor, "attempt 2", Now.AddMinutes(8));
+        task.Authorize(2, "snap1:2222222222222222222222222222222222222222222222222222222222222222", Maintainer, "approved", Now.AddMinutes(7));
+        task.StartAttempt("snap1:2222222222222222222222222222222222222222222222222222222222222222", SystemActor, "attempt 2", Now.AddMinutes(8));
         task.CompleteExecution("sha256:abc", SystemActor, "diff", Now.AddMinutes(9));
         task.RecordValidation(true, "validation/2.json", SystemActor, "passed", Now.AddMinutes(10));
         return task;
