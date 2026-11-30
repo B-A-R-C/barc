@@ -103,8 +103,10 @@ its conservative values.
   policy has exactly the same defenses: size limit, strict UTF-8, alias/tag/duplicate-key rejection, credential
   heuristic, strict keys. Source-level codes (`CFG00xx`) are shared; semantic codes are `POL0xxx`.
 - **Inside-repository check resolves symbolic links.** `FileSystemPaths.IsInside` (now in `Barc.Core.Paths`) resolves
-  every existing path component, so a link outside the repository pointing into it is rejected (tested on Unix).
-  The state store location check (BARC-022) uses the same helper.
+  every existing path component, including links that appear *inside link targets*, so no chain of links outside the
+  repository can point into it unnoticed. The first version resolved only one level and failed on macOS CI, where
+  `/var` links to `/private/var`; a regression test now builds that layout on every Unix runner. Cycles stop after
+  40 hops with an `IOException`. The state store location check (BARC-022) uses the same helper.
 - **Built-in policy = an empty policy file.** `schema_version: 1` alone has the same content hash as the built-in
   policy. The test pins its conservative values.
 - **Content hash** is over a canonical encoding of the *model*. Decimal scale is normalized, because a test found
