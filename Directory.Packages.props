@@ -9,7 +9,7 @@
   </PropertyGroup>
   <ItemGroup Label="Runtime dependencies">
     <!-- YAML parsing for .barc/config.yaml (ADR-0005). -->
-    <PackageVersion Include="YamlDotNet" Version="18.1.0" />
+    <PackageVersion Include="YamlDotNet" Version="18.1.1" />
     <!-- Command-line parsing, help and completion (ADR-0008). -->
     <PackageVersion Include="System.CommandLine" Version="3.0.0" />
     <!-- Structured logging to stderr (ADR-0009). -->
