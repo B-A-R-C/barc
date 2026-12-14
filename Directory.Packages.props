@@ -13,8 +13,8 @@
     <!-- Command-line parsing, help and completion (ADR-0008). -->
     <PackageVersion Include="System.CommandLine" Version="3.0.0" />
     <!-- Structured logging to stderr (ADR-0009). -->
-    <PackageVersion Include="Microsoft.Extensions.Logging" Version="11.0.0" />
-    <PackageVersion Include="Microsoft.Extensions.Logging.Console" Version="11.0.0" />
+    <PackageVersion Include="Microsoft.Extensions.Logging" Version="11.0.1" />
+    <PackageVersion Include="Microsoft.Extensions.Logging.Console" Version="11.0.1" />
     <!-- Embedded SQLite state store (ADR-0014, BARC-022). Microsoft-maintained ADO.NET provider; bundles the
          native SQLite library so behavior is identical on every OS. Used only by Barc.Persistence.Sqlite. -->
     <PackageVersion Include="Microsoft.Data.Sqlite" Version="11.0.0" />
